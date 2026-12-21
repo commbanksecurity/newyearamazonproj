@@ -12,7 +12,7 @@ interface CheckoutRequestBody {
   shipping: GuestShippingDetails;
 }
 
-const FREE_SHIPPING_THRESHOLD = 35;
+const FREE_SHIPPING_THRESHOLD = 100;
 const STANDARD_SHIPPING_FEE = 5.99;
 const ESTIMATED_TAX_RATE = 0.08;
 

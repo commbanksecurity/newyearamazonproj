@@ -98,8 +98,8 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
           <Truck className="h-3.5 w-3.5 text-ozzy-primary shrink-0" />
           <span>
             {product.is_prime
-              ? "Fast Express AU Dispatch"
-              : "Free AU Delivery $35+"}
+              ? "2-Day Holiday Express AU"
+              : "Free AU Delivery $100+"}
           </span>
         </div>
       </div>

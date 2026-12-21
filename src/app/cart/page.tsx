@@ -14,7 +14,7 @@ import {
 import { useCart } from "@/context/CartContext";
 import { ProductImage } from "@/components/ProductImage";
 
-const FREE_SHIPPING_THRESHOLD = 35;
+const FREE_SHIPPING_THRESHOLD = 100;
 
 export default function CartPage() {
   const {
@@ -201,7 +201,7 @@ export default function CartPage() {
                 <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>
                   Your order qualifies for{" "}
-                  <strong>Free Standard Delivery Australia-wide!</strong>
+                  <strong>Free Delivery all over Australia!</strong>
                 </span>
               </div>
             ) : (
@@ -210,7 +210,7 @@ export default function CartPage() {
                   <Truck className="h-4 w-4 text-ozzy-primary shrink-0" />
                   <span>
                     Add <strong>${remainingForFreeShipping.toFixed(2)}</strong>{" "}
-                    more for Free AU Delivery
+                    more for Free Delivery all over Australia ($100+)
                   </span>
                 </div>
                 <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200">

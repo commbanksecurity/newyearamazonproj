@@ -56,7 +56,7 @@ export function Header() {
           <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-1.5 text-[11px] sm:text-xs font-medium">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-              Christmas &amp; New Year Sale — Save up to 50% · Free AU Delivery over $35
+              Christmas &amp; New Year Sale — Up to 50% Off · 2-Day Holiday Delivery · Free Delivery over $100 all over Australia
             </span>
             <span className="hidden md:inline text-amber-100/95">
               Festive Gift Dispatch · Express Guest Checkout · Australia &amp; Worldwide

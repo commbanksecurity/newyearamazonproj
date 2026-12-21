@@ -155,7 +155,7 @@ export function ProductBuyBox({ product }: { product: Product }) {
       <div className="grid grid-cols-1 gap-2 border-t border-slate-200 pt-3.5 text-xs text-slate-600 sm:grid-cols-3">
         <div className="flex items-center gap-2">
           <Truck className="h-4 w-4 text-ozzy-primary shrink-0" />
-          <span>Free AU delivery $35+</span>
+          <span>Free AU delivery $100+</span>
         </div>
         <div className="flex items-center gap-2">
           <RotateCcw className="h-4 w-4 text-ozzy-primary shrink-0" />

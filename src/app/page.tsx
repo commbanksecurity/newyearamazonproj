@@ -146,8 +146,8 @@ export default async function HomePage() {
                 {totalProducts.toLocaleString()}+ curated products
               </strong>{" "}
               on Ozzy Buys. Wrap up last-minute Christmas presents or get ready
-              for the New Year with express guest checkout and free AU delivery
-              over $35.
+              for the New Year with <strong>2-day holiday express delivery</strong>{" "}
+              and free delivery over $100 all over Australia.
             </p>
 
             {/* Live Christmas / New Year Countdown */}
@@ -266,8 +266,8 @@ export default async function HomePage() {
         {[
           {
             icon: Truck,
-            title: "Australia-Wide Delivery",
-            desc: "Free standard delivery on orders over $35",
+            title: "2-Day Holiday Delivery",
+            desc: "Fast 2-day holiday shipping · Free delivery over $100 all over Australia",
           },
           {
             icon: ShieldCheck,
