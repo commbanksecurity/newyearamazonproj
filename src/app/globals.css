@@ -23,3 +23,32 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes gentle-fall {
+  0% {
+    transform: translateY(-10%) translateX(0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.7;
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateY(115%) translateX(18px) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+.holiday-particle {
+  animation: gentle-fall var(--fall-duration, 9s) linear var(--fall-delay, 0s)
+    infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holiday-particle {
+    animation: none;
+    display: none;
+  }
+}

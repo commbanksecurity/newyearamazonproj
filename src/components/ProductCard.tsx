@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, Plus, Truck } from "lucide-react";
+import { Check, Gift, Plus, Truck } from "lucide-react";
 import { Product } from "@/types";
 import { ProductImage } from "@/components/ProductImage";
 import { StarRating } from "@/components/StarRating";
@@ -47,8 +47,8 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
 
           <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
             {product.is_deal && product.discount_percent >= 15 && (
-              <span className="rounded-full bg-ozzy-deal px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
-                -{product.discount_percent}%
+              <span className="inline-flex items-center gap-1 rounded-full bg-ozzy-deal px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
+                <Gift className="h-3 w-3" /> -{product.discount_percent}%
               </span>
             )}
             {product.is_best_seller && (

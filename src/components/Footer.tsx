@@ -124,10 +124,10 @@ export function Footer() {
         </div>
 
         {/* Bottom Legal Bar */}
-        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100 pt-6 text-xs text-slate-400">
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100 pt-6 text-xs text-slate-500">
           <p>
-            © {new Date().getFullYear()} Ozzy Buys Australia. All rights
-            reserved.
+            © {new Date().getFullYear()} Ozzy Buys Australia · Wishing you a
+            Merry Christmas &amp; Happy New Year ✨
           </p>
           <button
             type="button"

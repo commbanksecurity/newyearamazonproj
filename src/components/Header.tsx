@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ChevronRight,
   Compass,
+  Gift,
   Menu,
   Package,
   Search,
@@ -50,15 +51,15 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
-        {/* Subtle Australian Marketplace Announcement Strip */}
-        <div className="bg-ozzy-primary text-white">
+        {/* Festive Christmas & New Year Announcement Strip */}
+        <div className="bg-gradient-to-r from-[#0F5132] via-[#14532D] to-[#9F1239] text-white">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-1.5 text-[11px] sm:text-xs font-medium">
             <span className="inline-flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              Free Standard Delivery Australia-wide on orders over $35
+              <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+              Christmas &amp; New Year Sale — Save up to 50% · Free AU Delivery over $35
             </span>
-            <span className="hidden sm:inline text-emerald-100">
-              Fast Dispatch · Express Guest Checkout · International Shipping Available
+            <span className="hidden md:inline text-amber-100/95">
+              Festive Gift Dispatch · Express Guest Checkout · Australia &amp; Worldwide
             </span>
           </div>
         </div>
@@ -176,9 +177,10 @@ export function Header() {
 
             <Link
               href="/products?deals=true"
-              className="rounded-lg bg-rose-50 px-3 py-1.5 font-semibold text-ozzy-deal hover:bg-rose-100 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-50 border border-rose-200/70 px-3 py-1.5 font-semibold text-ozzy-deal hover:bg-rose-100 transition-colors"
             >
-              Today&apos;s Deals
+              <Gift className="h-3.5 w-3.5" />
+              Holiday Deals
             </Link>
 
             <Link
