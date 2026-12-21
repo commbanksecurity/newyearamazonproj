@@ -1,6 +1,6 @@
-# MyAmazon — Lightweight Amazon-Style Storefront
+# Ozzy Buys — Australian Online Marketplace
 
-A single-repo, lightweight Amazon-style e-commerce application built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase (PostgreSQL)**, and **Stripe Checkout**. Designed for effortless one-click deployment on **Vercel** from GitHub.
+A single-repo, lightweight Australian online marketplace built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase (PostgreSQL)**, and **Stripe Checkout**. Designed for seamless one-click deployment on **Vercel** from GitHub.
 
 ## Highlights
 - **3,207 Amazon-style products** across **14 major departments** and 64 subcategories (with ASIN IDs, ratings, review counts, Today's Deals discounts, Best Seller & Prime badges, and "About this item" bullets)

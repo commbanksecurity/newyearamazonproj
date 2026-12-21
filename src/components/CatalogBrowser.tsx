@@ -27,40 +27,40 @@ export function CatalogBrowser({
   const endItem = Math.min(data.page * data.limit, data.total);
 
   return (
-    <div className="mx-auto max-w-[1500px] px-3 sm:px-5 py-4">
-      {/* Results Top Bar */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-200 bg-white px-4 py-3 shadow-sm">
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-6">
+      {/* Clean Editorial Results Header */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-xs">
         <div>
-          <h1 className="text-lg sm:text-xl font-bold text-slate-900">
+          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ozzy-ink">
             {title}
           </h1>
-          <p className="text-xs text-slate-600 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
             {data.total > 0 ? (
               <>
                 Showing{" "}
-                <span className="font-semibold text-slate-900">
+                <span className="font-semibold text-ozzy-ink">
                   {startItem}–{endItem}
                 </span>{" "}
                 of{" "}
-                <span className="font-semibold text-slate-900">
+                <span className="font-semibold text-ozzy-ink">
                   {data.total.toLocaleString()}
                 </span>{" "}
-                results
+                items
                 {rawParams.q && (
                   <>
                     {" "}
-                    for{" "}
-                    <span className="font-bold text-amazon-teal-hover">
+                    matching{" "}
+                    <span className="font-bold text-ozzy-primary">
                       &ldquo;{rawParams.q}&rdquo;
                     </span>
                   </>
                 )}
               </>
             ) : (
-              "No matching products found"
+              "No matching items found"
             )}
             {subtitle && !rawParams.q && (
-              <span className="hidden sm:inline text-slate-400">
+              <span className="hidden md:inline text-slate-400">
                 {" "}
                 · {subtitle}
               </span>
@@ -75,8 +75,8 @@ export function CatalogBrowser({
         />
       </div>
 
-      {/* Main Content: Sidebar + Grid */}
-      <div className="flex flex-col lg:flex-row gap-4">
+      {/* Sidebar + Product Grid */}
+      <div className="flex flex-col lg:flex-row gap-6">
         <FilterSidebar
           basePath={basePath}
           currentCategory={categorySlug}
@@ -94,24 +94,24 @@ export function CatalogBrowser({
 
         <div className="flex-1 min-w-0">
           {data.products.length === 0 ? (
-            <div className="rounded-md border border-slate-200 bg-white p-12 text-center shadow-sm">
-              <p className="text-lg font-bold text-slate-900">
-                No products matched your filters
+            <div className="rounded-2xl border border-slate-200 bg-white p-14 text-center shadow-xs">
+              <p className="text-lg font-bold text-ozzy-ink">
+                No products matched your selected filters
               </p>
-              <p className="mt-1 text-sm text-slate-500">
-                Try broadening your price range, clearing brand filters, or
-                searching another keyword.
+              <p className="mt-1.5 text-sm text-slate-500">
+                Try adjusting your price range, clearing brand filters, or
+                searching another term.
               </p>
               <Link
                 href="/products"
-                className="mt-5 inline-block rounded-full bg-amazon-yellow px-6 py-2 text-sm font-semibold text-slate-900 hover:bg-amazon-yellow-hover"
+                className="mt-6 inline-block rounded-full bg-ozzy-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-ozzy-primary-hover transition-colors"
               >
-                Browse All 3,200+ Products
+                Explore Full Catalogue
               </Link>
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
                 {data.products.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}

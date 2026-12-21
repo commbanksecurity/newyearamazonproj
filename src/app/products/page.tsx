@@ -43,19 +43,20 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     limit: 24,
   });
 
-  const title = rawParams.deals === "true"
-    ? "Today's Deals"
-    : rawParams.bestsellers === "true"
-    ? "Best Sellers"
-    : rawParams.q
-    ? `Search Results`
-    : "All Products";
+  const title =
+    rawParams.deals === "true"
+      ? "Today's Deals"
+      : rawParams.bestsellers === "true"
+      ? "Popular Picks"
+      : rawParams.q
+      ? "Search Results"
+      : "Full Catalogue";
 
   return (
     <CatalogBrowser
       basePath="/products"
       title={title}
-      subtitle="Browse 3,200+ Amazon-style items across 14 departments"
+      subtitle="Explore 3,200+ items across 14 Ozzy Buys departments"
       data={data}
       rawParams={rawParams}
     />

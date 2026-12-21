@@ -9,19 +9,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        amazon: {
-          navy: "#131921",
-          "navy-light": "#232F3E",
-          orange: "#FF9900",
-          "orange-hover": "#F3A847",
-          yellow: "#FFD814",
-          "yellow-hover": "#F7CA00",
-          amber: "#FFA41C",
-          "amber-hover": "#FA8900",
-          teal: "#007185",
-          "teal-hover": "#C7511F",
-          bg: "#EAEDED",
-          deal: "#CC0C39",
+        ozzy: {
+          primary: "#0F5132",       // Deep Australian Eucalyptus Green
+          "primary-hover": "#0B3D26",
+          "primary-soft": "#ECFDF5",
+          accent: "#D97706",        // Warm Outback Amber/Ochre
+          "accent-hover": "#B45309",
+          deal: "#BE123C",          // Refined Rose-Crimson for deals
+          canvas: "#F7F8FA",        // Airy light canvas
+          surface: "#FFFFFF",       // Crisp pure white
+          ink: "#0F172A",           // Deep slate ink
+          muted: "#64748B",         // Muted slate
         },
       },
     },

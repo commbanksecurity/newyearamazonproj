@@ -22,9 +22,9 @@ interface FilterSidebarProps {
 
 const PRICE_RANGES = [
   { label: "Under $25", min: "", max: "25" },
-  { label: "$25 to $50", min: "25", max: "50" },
-  { label: "$50 to $100", min: "50", max: "100" },
-  { label: "$100 to $200", min: "100", max: "200" },
+  { label: "$25 – $50", min: "25", max: "50" },
+  { label: "$50 – $100", min: "50", max: "100" },
+  { label: "$100 – $200", min: "100", max: "200" },
   { label: "$200 & Above", min: "200", max: "" },
 ];
 
@@ -77,60 +77,63 @@ export function FilterSidebar(props: FilterSidebarProps) {
   );
 
   const content = (
-    <div className="space-y-5 text-sm">
-      {hasActiveFilters && (
-        <button
-          type="button"
-          onClick={() => {
-            setMinInput("");
-            setMaxInput("");
-            const qs = props.currentSearch
-              ? `?q=${encodeURIComponent(props.currentSearch)}`
-              : "";
-            router.push(`${props.basePath}${qs}`);
-            setMobileOpen(false);
-          }}
-          className="w-full rounded border border-slate-300 bg-slate-50 py-1.5 text-xs font-semibold text-amazon-teal hover:bg-slate-100"
-        >
-          Clear All Filters
-        </button>
-      )}
+    <div className="space-y-6 text-sm">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-bold text-ozzy-ink">Refine Results</h2>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              setMinInput("");
+              setMaxInput("");
+              const qs = props.currentSearch
+                ? `?q=${encodeURIComponent(props.currentSearch)}`
+                : "";
+              router.push(`${props.basePath}${qs}`);
+              setMobileOpen(false);
+            }}
+            className="text-xs font-semibold text-ozzy-primary hover:underline"
+          >
+            Reset all
+          </button>
+        )}
+      </div>
 
-      {/* Deals & Best Sellers */}
-      <div>
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-800">
-          Deals &amp; Discounts
+      {/* Special Offers */}
+      <div className="border-t border-slate-100 pt-4">
+        <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          Offers &amp; Highlights
         </h3>
-        <div className="space-y-1.5">
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 hover:text-amazon-teal-hover">
+        <div className="space-y-2">
+          <label className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-slate-700 hover:text-ozzy-primary">
             <input
               type="checkbox"
               checked={Boolean(props.currentDeals)}
               onChange={(e) =>
                 updateParams({ deals: e.target.checked ? "true" : null })
               }
-              className="rounded border-slate-300 text-amazon-orange focus:ring-amazon-orange"
+              className="h-4 w-4 rounded border-slate-300 accent-ozzy-primary"
             />
             <span>Today&apos;s Deals</span>
           </label>
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 hover:text-amazon-teal-hover">
+          <label className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-slate-700 hover:text-ozzy-primary">
             <input
               type="checkbox"
               checked={Boolean(props.currentBestSellers)}
               onChange={(e) =>
                 updateParams({ bestsellers: e.target.checked ? "true" : null })
               }
-              className="rounded border-slate-300 text-amazon-orange focus:ring-amazon-orange"
+              className="h-4 w-4 rounded border-slate-300 accent-ozzy-primary"
             />
-            <span>Best Sellers</span>
+            <span>Popular Picks</span>
           </label>
         </div>
       </div>
 
       {/* Department / Subcategories */}
-      <div>
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-800">
-          {activeCategoryObj ? activeCategoryObj.name : "Department"}
+      <div className="border-t border-slate-100 pt-4">
+        <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          {activeCategoryObj ? activeCategoryObj.name : "Departments"}
         </h3>
         {activeCategoryObj ? (
           <ul className="space-y-1 text-xs">
@@ -138,10 +141,10 @@ export function FilterSidebar(props: FilterSidebarProps) {
               <button
                 type="button"
                 onClick={() => updateParams({ subcategory: null })}
-                className={`text-left hover:text-amazon-teal-hover ${
+                className={`w-full rounded-lg px-2.5 py-1.5 text-left transition-colors ${
                   !props.currentSubcategory
-                    ? "font-bold text-slate-900"
-                    : "text-slate-700"
+                    ? "bg-emerald-50 font-bold text-ozzy-primary"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-ozzy-ink"
                 }`}
               >
                 All {activeCategoryObj.name}
@@ -152,10 +155,10 @@ export function FilterSidebar(props: FilterSidebarProps) {
                 <button
                   type="button"
                   onClick={() => updateParams({ subcategory: sub })}
-                  className={`text-left hover:text-amazon-teal-hover ${
+                  className={`w-full rounded-lg px-2.5 py-1.5 text-left transition-colors ${
                     props.currentSubcategory === sub
-                      ? "font-bold text-amazon-teal-hover"
-                      : "text-slate-700"
+                      ? "bg-emerald-50 font-bold text-ozzy-primary"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-ozzy-ink"
                   }`}
                 >
                   {sub}
@@ -176,7 +179,7 @@ export function FilterSidebar(props: FilterSidebarProps) {
                     router.push(`/categories/${cat.slug}${qs}`);
                     setMobileOpen(false);
                   }}
-                  className="text-left text-slate-700 hover:text-amazon-teal-hover"
+                  className="w-full rounded-lg px-2.5 py-1.5 text-left text-slate-600 hover:bg-slate-50 hover:text-ozzy-primary transition-colors"
                 >
                   {cat.name}
                 </button>
@@ -186,10 +189,10 @@ export function FilterSidebar(props: FilterSidebarProps) {
         )}
       </div>
 
-      {/* Customer Review Rating */}
-      <div>
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-800">
-          Customer Review
+      {/* Customer Rating */}
+      <div className="border-t border-slate-100 pt-4">
+        <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          Customer Rating
         </h3>
         <div className="space-y-1.5">
           {[4.5, 4, 3.5].map((ratingVal) => {
@@ -203,25 +206,25 @@ export function FilterSidebar(props: FilterSidebarProps) {
                     minRating: active ? null : String(ratingVal),
                   })
                 }
-                className={`flex items-center gap-1 text-xs ${
+                className={`flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
                   active
-                    ? "font-bold text-amazon-teal-hover"
-                    : "text-slate-700 hover:text-amazon-teal-hover"
+                    ? "bg-emerald-50 font-bold text-ozzy-primary"
+                    : "text-slate-600 hover:bg-slate-50"
                 }`}
               >
-                <span className="flex items-center">
+                <span className="flex items-center gap-0.5">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star
                       key={s}
                       className={`h-3.5 w-3.5 ${
                         s <= Math.floor(ratingVal)
-                          ? "fill-[#FFA41C] text-[#FFA41C]"
-                          : "fill-slate-200 text-slate-300"
+                          ? "fill-amber-400 text-amber-400"
+                          : "fill-slate-200 text-slate-200"
                       }`}
                     />
                   ))}
                 </span>
-                <span>{ratingVal} &amp; Up</span>
+                <span>{ratingVal}+ Stars</span>
               </button>
             );
           })}
@@ -229,9 +232,9 @@ export function FilterSidebar(props: FilterSidebarProps) {
       </div>
 
       {/* Price Filter */}
-      <div>
-        <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-800">
-          Price
+      <div className="border-t border-slate-100 pt-4">
+        <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          Price Range
         </h3>
         <ul className="space-y-1 text-xs">
           {PRICE_RANGES.map((range) => {
@@ -250,8 +253,10 @@ export function FilterSidebar(props: FilterSidebarProps) {
                       maxPrice: range.max || null,
                     });
                   }}
-                  className={`text-left hover:text-amazon-teal-hover ${
-                    active ? "font-bold text-amazon-teal-hover" : "text-slate-700"
+                  className={`w-full rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    active
+                      ? "bg-emerald-50 font-bold text-ozzy-primary"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-ozzy-ink"
                   }`}
                 >
                   {range.label}
@@ -269,7 +274,7 @@ export function FilterSidebar(props: FilterSidebarProps) {
               maxPrice: maxInput || null,
             });
           }}
-          className="mt-2.5 flex items-center gap-1.5"
+          className="mt-3 flex items-center gap-1.5"
         >
           <input
             type="number"
@@ -277,7 +282,7 @@ export function FilterSidebar(props: FilterSidebarProps) {
             placeholder="$Min"
             value={minInput}
             onChange={(e) => setMinInput(e.target.value)}
-            className="w-16 rounded border border-slate-300 px-2 py-1 text-xs focus:border-amazon-orange focus:outline-none"
+            className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs focus:border-ozzy-primary focus:bg-white focus:outline-none"
           />
           <span className="text-slate-400">–</span>
           <input
@@ -286,30 +291,30 @@ export function FilterSidebar(props: FilterSidebarProps) {
             placeholder="$Max"
             value={maxInput}
             onChange={(e) => setMaxInput(e.target.value)}
-            className="w-16 rounded border border-slate-300 px-2 py-1 text-xs focus:border-amazon-orange focus:outline-none"
+            className="w-16 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs focus:border-ozzy-primary focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
-            className="rounded border border-slate-300 bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-200"
+            className="rounded-lg bg-ozzy-primary px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-ozzy-primary-hover"
           >
-            Go
+            Apply
           </button>
         </form>
       </div>
 
-      {/* Brands */}
+      {/* Featured Brands */}
       {props.availableBrands.length > 0 && (
-        <div>
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-800">
+        <div className="border-t border-slate-100 pt-4">
+          <h3 className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
             Featured Brands
           </h3>
-          <div className="space-y-1 max-h-56 overflow-y-auto pr-1">
+          <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
             {props.availableBrands.map((brand) => {
               const active = props.currentBrand === brand;
               return (
                 <label
                   key={brand}
-                  className="flex items-center gap-2 cursor-pointer text-xs text-slate-700 hover:text-amazon-teal-hover"
+                  className="flex items-center gap-2.5 cursor-pointer text-xs font-medium text-slate-600 hover:text-ozzy-primary"
                 >
                   <input
                     type="checkbox"
@@ -317,7 +322,7 @@ export function FilterSidebar(props: FilterSidebarProps) {
                     onChange={() =>
                       updateParams({ brand: active ? null : brand })
                     }
-                    className="rounded border-slate-300 text-amazon-orange focus:ring-amazon-orange"
+                    className="h-4 w-4 rounded border-slate-300 accent-ozzy-primary"
                   />
                   <span className="truncate">{brand}</span>
                 </label>
@@ -331,32 +336,30 @@ export function FilterSidebar(props: FilterSidebarProps) {
 
   return (
     <>
-      {/* Mobile Filter Trigger */}
       <div className="lg:hidden mb-3">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
-          className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-sm hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-ozzy-ink shadow-xs hover:bg-slate-50"
         >
-          <SlidersHorizontal className="h-4 w-4" />
-          Filters {hasActiveFilters ? "(Active)" : ""}
+          <SlidersHorizontal className="h-3.5 w-3.5 text-ozzy-primary" />
+          Refine Filters {hasActiveFilters ? "· Active" : ""}
         </button>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/50"
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 h-full w-[290px] max-w-[85vw] overflow-y-auto bg-white p-4 shadow-xl">
-            <div className="mb-4 flex items-center justify-between border-b pb-3">
-              <span className="font-bold text-slate-900">Filter Results</span>
+          <div className="relative z-10 h-full w-[300px] max-w-[86vw] overflow-y-auto bg-white p-5 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+              <span className="font-bold text-ozzy-ink">Filter Catalogue</span>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                className="rounded p-1 hover:bg-slate-100"
+                className="rounded-full p-1 text-slate-500 hover:bg-slate-100"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -366,8 +369,7 @@ export function FilterSidebar(props: FilterSidebarProps) {
         </div>
       )}
 
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:block w-[235px] shrink-0 rounded-md border border-slate-200 bg-white p-4 self-start sticky top-[106px]">
+      <aside className="hidden lg:block w-[250px] shrink-0 rounded-2xl border border-slate-200/80 bg-white p-5 self-start sticky top-[132px] shadow-xs">
         {content}
       </aside>
     </>

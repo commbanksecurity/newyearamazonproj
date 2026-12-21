@@ -2,29 +2,50 @@
 
 import React from "react";
 import Link from "next/link";
+import { ArrowUp, Compass, ShieldCheck, Truck } from "lucide-react";
 import { CATEGORIES } from "@/lib/categories";
 
 export function Footer() {
   return (
-    <footer className="mt-12 text-slate-200">
-      <button
-        type="button"
-        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        className="w-full bg-[#37475A] py-3 text-center text-xs font-semibold text-white hover:bg-[#485769] transition-colors"
-      >
-        Back to top
-      </button>
+    <footer className="mt-16 border-t border-slate-200 bg-white text-slate-600">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-12">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
+          {/* Brand Column */}
+          <div className="md:col-span-4 space-y-4">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ozzy-primary text-white">
+                <Compass className="h-5 w-5 text-amber-300" />
+              </div>
+              <span className="text-xl font-extrabold tracking-tight text-ozzy-ink">
+                Ozzy <span className="text-ozzy-primary">Buys</span>
+              </span>
+            </Link>
+            <p className="text-sm leading-relaxed text-slate-500 max-w-sm">
+              Australia&apos;s curated modern online marketplace. Explore 3,200+
+              everyday essentials across 14 departments with fast Australia-wide
+              delivery and seamless guest checkout.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1 text-xs font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
+                <Truck className="h-3.5 w-3.5 text-ozzy-primary" /> AU-Wide Delivery
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
+                <ShieldCheck className="h-3.5 w-3.5 text-ozzy-primary" /> Stripe Secured
+              </span>
+            </div>
+          </div>
 
-      <div className="bg-amazon-navy-light py-10 px-4">
-        <div className="mx-auto grid max-w-[1200px] grid-cols-2 gap-8 sm:grid-cols-4 text-sm">
-          <div>
-            <h3 className="mb-3 font-bold text-white">Popular Departments</h3>
-            <ul className="space-y-2 text-xs text-slate-300">
+          {/* Departments 1 */}
+          <div className="md:col-span-3">
+            <h3 className="mb-3.5 text-xs font-bold uppercase tracking-wider text-ozzy-ink">
+              Popular Departments
+            </h3>
+            <ul className="space-y-2.5 text-sm">
               {CATEGORIES.slice(0, 6).map((cat) => (
                 <li key={cat.slug}>
                   <Link
                     href={`/categories/${cat.slug}`}
-                    className="hover:underline"
+                    className="text-slate-500 hover:text-ozzy-primary transition-colors"
                   >
                     {cat.name}
                   </Link>
@@ -33,14 +54,17 @@ export function Footer() {
             </ul>
           </div>
 
-          <div>
-            <h3 className="mb-3 font-bold text-white">More Categories</h3>
-            <ul className="space-y-2 text-xs text-slate-300">
+          {/* Departments 2 */}
+          <div className="md:col-span-3">
+            <h3 className="mb-3.5 text-xs font-bold uppercase tracking-wider text-ozzy-ink">
+              More to Explore
+            </h3>
+            <ul className="space-y-2.5 text-sm">
               {CATEGORIES.slice(6, 12).map((cat) => (
                 <li key={cat.slug}>
                   <Link
                     href={`/categories/${cat.slug}`}
-                    className="hover:underline"
+                    className="text-slate-500 hover:text-ozzy-primary transition-colors"
                   >
                     {cat.name}
                   </Link>
@@ -49,78 +73,70 @@ export function Footer() {
             </ul>
           </div>
 
-          <div>
-            <h3 className="mb-3 font-bold text-white">Deals &amp; Shopping</h3>
-            <ul className="space-y-2 text-xs text-slate-300">
+          {/* Shop & Orders */}
+          <div className="md:col-span-2">
+            <h3 className="mb-3.5 text-xs font-bold uppercase tracking-wider text-ozzy-ink">
+              Customer Care
+            </h3>
+            <ul className="space-y-2.5 text-sm">
               <li>
-                <Link href="/products?deals=true" className="hover:underline">
+                <Link
+                  href="/products?deals=true"
+                  className="text-slate-500 hover:text-ozzy-primary transition-colors"
+                >
                   Today&apos;s Deals
                 </Link>
               </li>
               <li>
                 <Link
                   href="/products?bestsellers=true"
-                  className="hover:underline"
+                  className="text-slate-500 hover:text-ozzy-primary transition-colors"
                 >
-                  Best Sellers
+                  Popular Picks
                 </Link>
               </li>
               <li>
-                <Link href="/products" className="hover:underline">
-                  All 3,200+ Products
+                <Link
+                  href="/cart"
+                  className="text-slate-500 hover:text-ozzy-primary transition-colors"
+                >
+                  Shopping Bag
                 </Link>
               </li>
               <li>
-                <Link href="/cart" className="hover:underline">
-                  Shopping Cart
-                </Link>
-              </li>
-              <li>
-                <Link href="/checkout" className="hover:underline">
+                <Link
+                  href="/checkout"
+                  className="text-slate-500 hover:text-ozzy-primary transition-colors"
+                >
                   Guest Checkout
                 </Link>
               </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="mb-3 font-bold text-white">Orders &amp; Support</h3>
-            <ul className="space-y-2 text-xs text-slate-300">
               <li>
-                <Link href="/orders" className="hover:underline">
+                <Link
+                  href="/orders"
+                  className="text-slate-500 hover:text-ozzy-primary transition-colors"
+                >
                   Track Your Order
                 </Link>
-              </li>
-              <li>
-                <span className="text-slate-400">
-                  Secure Stripe Payments
-                </span>
-              </li>
-              <li>
-                <span className="text-slate-400">
-                  Powered by Next.js &amp; Supabase
-                </span>
-              </li>
-              <li>
-                <span className="text-slate-400">
-                  FREE Shipping on Orders $35+
-                </span>
               </li>
             </ul>
           </div>
         </div>
-      </div>
 
-      <div className="border-t border-slate-700 bg-amazon-navy py-6 px-4 text-center">
-        <Link
-          href="/"
-          className="inline-block text-lg font-extrabold tracking-tight text-white"
-        >
-          my<span className="text-amazon-orange">amazon</span>
-        </Link>
-        <p className="mt-2 text-xs text-slate-400">
-          Lightweight Amazon-Style Storefront · Next.js + Supabase + Stripe
-        </p>
+        {/* Bottom Legal Bar */}
+        <div className="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-100 pt-6 text-xs text-slate-400">
+          <p>
+            © {new Date().getFullYear()} Ozzy Buys Australia. All rights
+            reserved.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 font-semibold text-slate-600 hover:bg-slate-100 hover:text-ozzy-ink transition-colors"
+          >
+            <ArrowUp className="h-3.5 w-3.5" /> Back to top
+          </button>
+        </div>
       </div>
     </footer>
   );

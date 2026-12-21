@@ -14,7 +14,7 @@ if (!globalForOrders.__localOrders) {
 export function generateOrderNumber(): string {
   const part1 = String(100 + Math.floor(Math.random() * 900));
   const part2 = String(1000000 + Math.floor(Math.random() * 9000000));
-  return `AMZ-${part1}-${part2}`;
+  return `OZY-${part1}-${part2}`;
 }
 
 export async function createOrderRecord(params: {
@@ -43,7 +43,7 @@ export async function createOrderRecord(params: {
         city: params.shipping.city,
         state: params.shipping.state,
         postal_code: params.shipping.postalCode,
-        country: params.shipping.country || "US",
+        country: params.shipping.country || "AU",
         subtotal: params.subtotal,
         shipping_cost: params.shippingCost,
         tax: params.tax,

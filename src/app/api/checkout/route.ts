@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
           price_data: {
             currency: "usd",
             product_data: {
-              name: "Estimated Tax",
+              name: "Estimated GST & Tax",
               images: undefined,
             },
             unit_amount: Math.round(tax * 100),

@@ -48,29 +48,29 @@ export function Pagination({
 
   return (
     <nav
-      aria-label="Pagination"
-      className="mt-8 flex items-center justify-center"
+      aria-label="Catalogue pagination"
+      className="mt-10 flex items-center justify-center"
     >
-      <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
+      <div className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1.5 shadow-xs">
         {currentPage > 1 ? (
           <Link
             href={buildHref(currentPage - 1)}
-            className="flex items-center gap-1 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 border-r border-slate-200"
+            className="flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
           >
             <ChevronLeft className="h-4 w-4" /> Previous
           </Link>
         ) : (
-          <span className="flex items-center gap-1 px-3.5 py-2 text-sm text-slate-400 border-r border-slate-200 cursor-not-allowed">
+          <span className="flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs text-slate-300 cursor-not-allowed">
             <ChevronLeft className="h-4 w-4" /> Previous
           </span>
         )}
 
-        <div className="hidden sm:flex items-center">
+        <div className="hidden sm:flex items-center gap-1">
           {pages.map((item, idx) =>
             item === "ellipsis" ? (
               <span
                 key={`e-${idx}`}
-                className="px-3 py-2 text-sm text-slate-400"
+                className="px-2 py-1 text-xs text-slate-400"
               >
                 …
               </span>
@@ -79,10 +79,10 @@ export function Pagination({
                 key={item}
                 href={buildHref(item)}
                 aria-current={item === currentPage ? "page" : undefined}
-                className={`px-3.5 py-2 text-sm font-medium border-r border-slate-200 ${
+                className={`min-w-[34px] text-center rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                   item === currentPage
-                    ? "bg-amazon-navy text-white font-bold"
-                    : "text-slate-700 hover:bg-slate-100"
+                    ? "bg-ozzy-primary text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100"
                 }`}
               >
                 {item}
@@ -91,19 +91,19 @@ export function Pagination({
           )}
         </div>
 
-        <span className="sm:hidden px-4 py-2 text-xs font-semibold text-slate-700 border-r border-slate-200">
-          Page {currentPage} of {totalPages}
+        <span className="sm:hidden px-3 py-1 text-xs font-semibold text-slate-700">
+          Page {currentPage} / {totalPages}
         </span>
 
         {currentPage < totalPages ? (
           <Link
             href={buildHref(currentPage + 1)}
-            className="flex items-center gap-1 px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
           >
             Next <ChevronRight className="h-4 w-4" />
           </Link>
         ) : (
-          <span className="flex items-center gap-1 px-3.5 py-2 text-sm text-slate-400 cursor-not-allowed">
+          <span className="flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs text-slate-300 cursor-not-allowed">
             Next <ChevronRight className="h-4 w-4" />
           </span>
         )}

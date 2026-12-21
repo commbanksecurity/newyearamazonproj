@@ -20,12 +20,12 @@ export function StarRating({
   return (
     <div className="flex items-center gap-1">
       {showNumber && (
-        <span className="text-sm font-medium text-slate-800 mr-0.5">
+        <span className="text-sm font-semibold text-ozzy-ink mr-0.5">
           {rating.toFixed(1)}
         </span>
       )}
       <div
-        className="flex items-center"
+        className="flex items-center gap-0.5"
         aria-label={`${rating.toFixed(1)} out of 5 stars`}
       >
         {[1, 2, 3, 4, 5].map((star) => {
@@ -36,14 +36,14 @@ export function StarRating({
               <Star
                 className={`${iconClass} ${
                   filled
-                    ? "fill-[#FFA41C] text-[#FFA41C]"
-                    : "fill-slate-200 text-slate-300"
+                    ? "fill-amber-400 text-amber-400"
+                    : "fill-slate-200 text-slate-200"
                 }`}
               />
               {half && (
                 <span className="absolute inset-0 overflow-hidden w-1/2">
                   <Star
-                    className={`${iconClass} fill-[#FFA41C] text-[#FFA41C]`}
+                    className={`${iconClass} fill-amber-400 text-amber-400`}
                   />
                 </span>
               )}
@@ -52,8 +52,8 @@ export function StarRating({
         })}
       </div>
       {typeof reviewCount === "number" && (
-        <span className="text-xs text-amazon-teal hover:text-amazon-teal-hover">
-          {reviewCount.toLocaleString()}
+        <span className="text-xs font-medium text-slate-500">
+          ({reviewCount.toLocaleString()})
         </span>
       )}
     </div>

@@ -1,6 +1,13 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Sparkles, Truck, Zap } from "lucide-react";
+import {
+  ArrowRight,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  Tag,
+  Truck,
+} from "lucide-react";
 import { CATEGORIES } from "@/lib/categories";
 import { getHomeShowcase } from "@/lib/products";
 import { ProductCarousel } from "@/components/ProductCarousel";
@@ -12,115 +19,187 @@ export default async function HomePage() {
   const { deals, bestSellers, electronicsPicks, homePicks, totalProducts } =
     await getHomeShowcase();
 
-  const featuredCards = [
+  const curatedCollections = [
     {
-      title: "Upgrade Your Tech",
-      items: CATEGORIES.slice(0, 2),
-      cta: "Shop Electronics & Computers",
+      title: "Tech & Computing",
+      caption: "Headphones, laptops & smart essentials",
+      items: [CATEGORIES[0], CATEGORIES[1]],
       href: "/categories/electronics",
     },
     {
-      title: "Refresh Your Home",
+      title: "Home & Lighting",
+      caption: "Kitchen favourites, linens & warm lighting",
       items: [CATEGORIES[2], CATEGORIES[6]],
-      cta: "Explore Home & Lighting",
       href: "/categories/home-kitchen",
     },
     {
-      title: "Style & Everyday Care",
+      title: "Beauty & Style",
+      caption: "Skincare, apparel & everyday accessories",
       items: [CATEGORIES[3], CATEGORIES[4]],
-      cta: "Shop Beauty & Apparel",
       href: "/categories/beauty",
     },
     {
       title: "Active & Outdoors",
+      caption: "Fitness gear, camping & backyard living",
       items: [CATEGORIES[5], CATEGORIES[9]],
-      cta: "Shop Sports & Garden",
       href: "/categories/sports",
     },
   ];
 
   return (
-    <div className="mx-auto max-w-[1500px] pb-6">
-      {/* Amazon-Style Hero Banner */}
-      <section className="relative overflow-hidden bg-gradient-to-r from-[#131921] via-[#232F3E] to-[#1a3a4a] text-white">
-        <div className="mx-auto grid max-w-[1460px] grid-cols-1 items-center gap-6 px-4 sm:px-8 pt-8 pb-20 sm:pb-24 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-amazon-orange/20 border border-amazon-orange/40 px-3 py-1 text-xs font-semibold text-amazon-orange mb-3">
-              <Zap className="h-3.5 w-3.5" />
-              Today&apos;s Deals · Up to 50% Off
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-6 space-y-10">
+      {/* Light Editorial Hero Section */}
+      <section className="relative overflow-hidden rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50/90 via-white to-amber-50/60 p-6 sm:p-10 lg:p-12 shadow-xs">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-6 space-y-5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-ozzy-primary shadow-2xs">
+              <Tag className="h-3.5 w-3.5 text-ozzy-deal" />
+              Australian Marketplace · Up to 50% Off Daily Deals
             </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
-              Shop{" "}
-              <span className="text-amazon-orange">
-                {totalProducts.toLocaleString()}+
-              </span>{" "}
-              Everyday Essentials &amp; Top Deals
+
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-ozzy-ink leading-[1.12]">
+              Quality everyday buys,{" "}
+              <span className="text-ozzy-primary">delivered across Australia.</span>
             </h1>
-            <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-300">
-              Fast, lightweight shopping across 14 departments with instant
-              guest checkout, real Stripe payments, and free shipping on orders
-              over $35.
+
+            <p className="max-w-lg text-sm sm:text-base leading-relaxed text-slate-600">
+              Browse{" "}
+              <strong className="text-ozzy-ink">
+                {totalProducts.toLocaleString()}+ curated products
+              </strong>{" "}
+              across 14 departments. Enjoy clean, fuss-free guest checkout,
+              Australia-wide express dispatch, and free standard shipping over
+              $35.
             </p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/products?deals=true"
-                className="inline-flex items-center gap-2 rounded-full bg-amazon-yellow px-6 py-2.5 text-sm font-bold text-slate-900 shadow hover:bg-amazon-yellow-hover transition-colors"
+                className="inline-flex items-center gap-2 rounded-full bg-ozzy-primary px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-ozzy-primary-hover transition-colors"
               >
                 Shop Today&apos;s Deals <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/products"
-                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-2.5 text-sm font-semibold text-white hover:bg-white/20 transition-colors"
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3 text-sm font-semibold text-ozzy-ink hover:border-slate-300 hover:bg-slate-50 transition-colors"
               >
-                Browse All Products
+                Browse Full Catalogue
               </Link>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5 pt-2 text-xs font-medium text-slate-500">
+              <span>✓ No account required</span>
+              <span>✓ Free delivery over $35</span>
+              <span>✓ Ships AU &amp; worldwide</span>
             </div>
           </div>
 
-          <div className="hidden lg:grid lg:col-span-5 grid-cols-2 gap-3">
+          {/* Right: Editorial Featured Deals Mosaic */}
+          <div className="lg:col-span-6 grid grid-cols-2 gap-3.5">
             {deals.slice(0, 4).map((item) => (
               <Link
                 key={item.id}
                 href={`/products/${item.id}`}
-                className="group rounded-lg bg-white/10 p-2.5 backdrop-blur-sm border border-white/15 hover:bg-white/15 transition-colors"
+                className="group rounded-2xl border border-slate-200/80 bg-white p-3 shadow-xs hover:border-emerald-200 hover:shadow-md transition-all"
               >
-                <div className="relative">
+                <div className="relative overflow-hidden rounded-xl bg-slate-50">
                   <ProductImage
                     src={item.image_url}
                     alt={item.name}
                     priority
-                    className="h-24 w-full rounded"
+                    className="h-32 sm:h-36 w-full transition-transform duration-300 group-hover:scale-105"
                   />
-                  <span className="absolute left-1.5 top-1.5 rounded bg-amazon-deal px-1.5 py-0.5 text-[10px] font-bold text-white">
-                    -{item.discount_percent}%
+                  <span className="absolute left-2 top-2 rounded-full bg-ozzy-deal px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
+                    Save {item.discount_percent}%
                   </span>
                 </div>
-                <p className="mt-2 line-clamp-1 text-xs font-semibold text-white">
+                <p className="mt-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   {item.brand}
                 </p>
-                <p className="text-xs font-bold text-amazon-orange">
-                  ${item.price.toFixed(2)}
+                <p className="line-clamp-1 text-xs sm:text-sm font-semibold text-ozzy-ink group-hover:text-ozzy-primary">
+                  {item.name}
                 </p>
+                <div className="mt-1 flex items-baseline gap-1.5">
+                  <span className="text-sm font-extrabold text-ozzy-ink">
+                    ${item.price.toFixed(2)}
+                  </span>
+                  {item.original_price && (
+                    <span className="text-[11px] text-slate-400 line-through">
+                      ${item.original_price.toFixed(2)}
+                    </span>
+                  )}
+                </div>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Overlapping Amazon 4-Card Department Grid */}
-      <div className="relative z-10 -mt-12 sm:-mt-16 px-3 sm:px-5 space-y-5">
+      {/* Australian Marketplace Value Strip */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            icon: Truck,
+            title: "Australia-Wide Delivery",
+            desc: "Free standard delivery on orders over $35",
+          },
+          {
+            icon: ShieldCheck,
+            title: "Secure Guest Checkout",
+            desc: "No sign-up needed — fast Stripe-backed checkout",
+          },
+          {
+            icon: RotateCcw,
+            title: "30-Day Easy Returns",
+            desc: "Shop with confidence on every department",
+          },
+          {
+            icon: Sparkles,
+            title: `${totalProducts.toLocaleString()}+ Curated Items`,
+            desc: "Top brands across 14 everyday categories",
+          },
+        ].map(({ icon: Icon, title, desc }) => (
+          <div
+            key={title}
+            className="flex items-start gap-3.5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-ozzy-primary">
+              <Icon className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-ozzy-ink">{title}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+
+      {/* Curated Collections Grid */}
+      <section className="space-y-4">
+        <div className="flex items-end justify-between">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ozzy-ink">
+              Curated Collections
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Hand-picked departments for home, work, and lifestyle
+            </p>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {featuredCards.map((card) => (
+          {curatedCollections.map((col) => (
             <div
-              key={card.title}
-              className="flex flex-col justify-between rounded-md bg-white p-4 shadow-md border border-slate-200/80"
+              key={col.title}
+              className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:shadow-md transition-shadow"
             >
               <div>
-                <h2 className="mb-3 text-base font-bold text-slate-900">
-                  {card.title}
-                </h2>
+                <h3 className="text-base font-bold text-ozzy-ink">
+                  {col.title}
+                </h3>
+                <p className="text-xs text-slate-500 mb-3.5">{col.caption}</p>
                 <div className="grid grid-cols-2 gap-2.5">
-                  {card.items.map((cat) => (
+                  {col.items.map((cat) => (
                     <Link
                       key={cat.slug}
                       href={`/categories/${cat.slug}`}
@@ -129,137 +208,101 @@ export default async function HomePage() {
                       <ProductImage
                         src={cat.image}
                         alt={cat.name}
-                        className="h-28 w-full rounded group-hover:opacity-90"
+                        className="h-28 w-full rounded-xl group-hover:opacity-90"
                       />
-                      <p className="mt-1.5 text-xs font-medium text-slate-800 group-hover:text-amazon-teal-hover line-clamp-1">
+                      <p className="mt-1.5 text-xs font-semibold text-slate-700 group-hover:text-ozzy-primary line-clamp-1">
                         {cat.name}
                       </p>
                     </Link>
                   ))}
                 </div>
               </div>
+
               <Link
-                href={card.href}
-                className="mt-4 inline-block text-xs font-semibold text-amazon-teal hover:text-amazon-teal-hover hover:underline"
+                href={col.href}
+                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-ozzy-primary hover:underline"
               >
-                {card.cta}
+                Explore collection <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           ))}
         </div>
+      </section>
 
-        {/* Value Props Strip */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-md bg-white p-4 border border-slate-200/80 shadow-sm text-xs">
-          <div className="flex items-center gap-3">
-            <Truck className="h-6 w-6 text-amazon-teal shrink-0" />
-            <div>
-              <p className="font-bold text-slate-900">
-                FREE Shipping Over $35
-              </p>
-              <p className="text-slate-500">
-                Fast delivery on thousands of Prime-eligible items
-              </p>
-            </div>
+      {/* Today's Deals Carousel */}
+      <ProductCarousel
+        title="Today's Deals"
+        subtitle="Limited-time savings handpicked across our catalogue"
+        viewAllHref="/products?deals=true"
+        viewAllLabel="See all deals"
+        products={deals}
+      />
+
+      {/* Popular Picks Carousel */}
+      <ProductCarousel
+        title="Popular Across Australia"
+        subtitle="Top-rated customer favourites right now"
+        viewAllHref="/products?bestsellers=true"
+        viewAllLabel="Shop popular picks"
+        products={bestSellers}
+      />
+
+      {/* All 14 Departments Grid */}
+      <section className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-7 shadow-2xs">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-ozzy-ink">
+              Shop by Department
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Explore all 14 Ozzy Buys categories
+            </p>
           </div>
-          <div className="flex items-center gap-3">
-            <ShieldCheck className="h-6 w-6 text-amazon-teal shrink-0" />
-            <div>
-              <p className="font-bold text-slate-900">
-                Secure Stripe Guest Checkout
-              </p>
-              <p className="text-slate-500">
-                No account needed — fill shipping details &amp; pay securely
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Sparkles className="h-6 w-6 text-amazon-teal shrink-0" />
-            <div>
-              <p className="font-bold text-slate-900">
-                {totalProducts.toLocaleString()}+ Curated Products
-              </p>
-              <p className="text-slate-500">
-                Lazy-loaded images &amp; instant search across 14 departments
-              </p>
-            </div>
-          </div>
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-ozzy-primary hover:underline"
+          >
+            View full catalogue <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
 
-        {/* Today's Deals Carousel */}
-        <ProductCarousel
-          title="Today's Deals"
-          subtitle="Limited-time price drops across every department"
-          viewAllHref="/products?deals=true"
-          viewAllLabel="See all deals"
-          products={deals}
-        />
-
-        {/* Best Sellers Carousel */}
-        <ProductCarousel
-          title="Best Sellers"
-          subtitle="Most-reviewed customer favorites right now"
-          viewAllHref="/products?bestsellers=true"
-          viewAllLabel="Shop all best sellers"
-          products={bestSellers}
-        />
-
-        {/* Shop All 14 Categories */}
-        <section className="rounded-md bg-white p-4 sm:p-5 shadow-sm border border-slate-200/80">
-          <div className="mb-4 flex items-baseline justify-between">
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-                Shop by Category
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Explore all 14 major Amazon-style departments
-              </p>
-            </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+          {CATEGORIES.map((cat) => (
             <Link
-              href="/products"
-              className="text-sm font-medium text-amazon-teal hover:text-amazon-teal-hover hover:underline"
+              key={cat.slug}
+              href={`/categories/${cat.slug}`}
+              className="group flex flex-col items-center rounded-2xl border border-slate-100 bg-slate-50/70 p-2.5 text-center hover:border-emerald-200 hover:bg-emerald-50/40 transition-all"
             >
-              View full catalog
+              <ProductImage
+                src={cat.image}
+                alt={cat.name}
+                className="h-24 w-full rounded-xl"
+              />
+              <span className="mt-2.5 text-xs font-semibold text-slate-700 group-hover:text-ozzy-primary line-clamp-2">
+                {cat.name}
+              </span>
             </Link>
-          </div>
+          ))}
+        </div>
+      </section>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
-            {CATEGORIES.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/categories/${cat.slug}`}
-                className="group flex flex-col items-center rounded-md border border-slate-200/80 p-2.5 text-center hover:border-amazon-orange hover:shadow-sm transition-all"
-              >
-                <ProductImage
-                  src={cat.image}
-                  alt={cat.name}
-                  className="h-24 w-full rounded"
-                />
-                <span className="mt-2 text-xs font-semibold text-slate-800 group-hover:text-amazon-teal-hover line-clamp-2">
-                  {cat.name}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+      {/* Electronics Shelf */}
+      <ProductCarousel
+        title="Top Rated in Electronics"
+        subtitle="Wireless audio, smart watches, cameras & accessories"
+        viewAllHref="/categories/electronics"
+        viewAllLabel="Shop Electronics"
+        products={electronicsPicks}
+      />
 
-        {/* Recommendations: Electronics */}
-        <ProductCarousel
-          title="Top Rated in Electronics"
-          subtitle="Headphones, speakers, cameras & smart watches"
-          viewAllHref="/categories/electronics"
-          viewAllLabel="Shop Electronics"
-          products={electronicsPicks}
-        />
-
-        {/* Recommendations: Home & Kitchen */}
-        <ProductCarousel
-          title="Popular in Home & Kitchen"
-          subtitle="Air fryers, espresso machines, cookware & cozy linens"
-          viewAllHref="/categories/home-kitchen"
-          viewAllLabel="Shop Home & Kitchen"
-          products={homePicks}
-        />
-      </div>
+      {/* Home & Kitchen Shelf */}
+      <ProductCarousel
+        title="Home & Kitchen Favourites"
+        subtitle="Appliances, cookware, coffee gear & everyday comfort"
+        viewAllHref="/categories/home-kitchen"
+        viewAllLabel="Shop Home & Kitchen"
+        products={homePicks}
+      />
     </div>
   );
 }

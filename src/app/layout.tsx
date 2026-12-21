@@ -5,9 +5,9 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "MyAmazon — 3,200+ Products, Deals & Fast Checkout",
+  title: "Ozzy Buys — Australia's Modern Online Marketplace",
   description:
-    "Lightweight Amazon-style e-commerce storefront with 3,200+ products, search & filters, Supabase database, and Stripe guest checkout.",
+    "Discover 3,200+ quality products across 14 departments on Ozzy Buys. Fast Australia-wide delivery, instant guest checkout, and secure Stripe payments in AUD.",
 };
 
 export default function RootLayout({
@@ -16,8 +16,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen flex flex-col bg-amazon-bg text-slate-900 antialiased">
+    <html lang="en-AU">
+      <body className="min-h-screen flex flex-col bg-ozzy-canvas text-ozzy-ink antialiased selection:bg-emerald-100 selection:text-ozzy-primary">
         <CartProvider>
           <Header />
           <main className="flex-1">{children}</main>

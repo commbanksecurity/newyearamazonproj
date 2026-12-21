@@ -8,10 +8,11 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { CheckCircle2 } from "lucide-react";
 import { CartItem, Product } from "@/types";
 
-const CART_STORAGE_KEY = "my_amazon_cart_v1";
-const ORDERS_STORAGE_KEY = "my_amazon_recent_orders_v1";
+const CART_STORAGE_KEY = "ozzy_buys_cart_v1";
+const ORDERS_STORAGE_KEY = "ozzy_buys_recent_orders_v1";
 
 interface CartContextValue {
   items: CartItem[];
@@ -99,7 +100,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         return [...prev, { product: compactProduct, quantity: safeQty }];
       });
 
-      showToast(`Added "${product.brand}" item to your cart`);
+      showToast(`Added ${product.brand} item to your bag`);
     },
     [showToast]
   );
@@ -176,9 +177,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg bg-amazon-navy px-4 py-3 text-sm font-medium text-white shadow-xl border border-amazon-orange/40"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl bg-white px-4 py-3 text-sm font-medium text-ozzy-ink shadow-xl border border-emerald-200 ring-1 ring-black/5"
         >
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400" />
+          <CheckCircle2 className="h-4 w-4 text-ozzy-primary shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}

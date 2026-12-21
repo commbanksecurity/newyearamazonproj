@@ -28,21 +28,21 @@ export function SortSelect({
 
   return (
     <div className="flex items-center gap-2 text-xs">
-      <label htmlFor="sort-select" className="text-slate-600 font-medium">
+      <label htmlFor="sort-select" className="text-slate-500 font-medium">
         Sort by:
       </label>
       <select
         id="sort-select"
         value={currentSort}
         onChange={(e) => handleChange(e.target.value)}
-        className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-800 shadow-sm focus:border-amazon-orange focus:outline-none cursor-pointer"
+        className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs font-semibold text-ozzy-ink focus:border-ozzy-primary focus:bg-white focus:outline-none cursor-pointer"
       >
         <option value="featured">Featured</option>
         <option value="price_asc">Price: Low to High</option>
         <option value="price_desc">Price: High to Low</option>
-        <option value="rating">Avg. Customer Review</option>
+        <option value="rating">Highest Rated</option>
         <option value="reviews">Most Reviewed</option>
-        <option value="discount">Biggest Discount</option>
+        <option value="discount">Biggest Savings</option>
       </select>
     </div>
   );
