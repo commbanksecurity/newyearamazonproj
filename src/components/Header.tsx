@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ChevronRight,
-  Compass,
   Gift,
   Menu,
   Package,
@@ -16,6 +15,7 @@ import {
 } from "lucide-react";
 import { CATEGORIES } from "@/lib/categories";
 import { useCart } from "@/context/CartContext";
+import { OzzyLogo } from "@/components/OzzyLogo";
 
 export function Header() {
   const router = useRouter();
@@ -51,42 +51,24 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
-        {/* Festive Christmas & New Year Announcement Strip */}
-        <div className="bg-gradient-to-r from-[#0F5132] via-[#14532D] to-[#9F1239] text-white">
+        {/* Clean Solid Deep Eucalyptus Announcement Strip */}
+        <div className="bg-ozzy-primary text-white">
           <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-1.5 text-[11px] sm:text-xs font-medium">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
               Christmas &amp; New Year Sale — Up to 50% Off · 2-Day Holiday Delivery · Free Delivery over $100 all over Australia
             </span>
-            <span className="hidden md:inline text-amber-100/95">
-              Festive Gift Dispatch · Express Guest Checkout · Australia &amp; Worldwide
+            <span className="hidden lg:inline text-emerald-100">
+              Express Guest Checkout · Australia &amp; Worldwide
             </span>
           </div>
         </div>
 
         {/* Main White Header */}
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:gap-5">
-          {/* Ozzy Buys Brand Wordmark */}
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 shrink-0 group focus:outline-none"
-          >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-ozzy-primary text-white shadow-sm group-hover:bg-ozzy-primary-hover transition-colors">
-              <Compass className="h-5 w-5 text-amber-300" />
-            </div>
-            <div className="flex flex-col leading-none">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xl font-extrabold tracking-tight text-ozzy-ink">
-                  Ozzy <span className="text-ozzy-primary">Buys</span>
-                </span>
-                <span className="rounded-md bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-ozzy-primary">
-                  AU
-                </span>
-              </div>
-              <span className="mt-0.5 text-[10px] font-medium tracking-wide text-slate-400">
-                AUSTRALIAN MARKETPLACE
-              </span>
-            </div>
+          {/* Ozzy Buys Shopping Bag + Christmas Hat Logo */}
+          <Link href="/" className="shrink-0 focus:outline-none">
+            <OzzyLogo />
           </Link>
 
           {/* Elegant Pill Search Bar */}

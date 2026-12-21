@@ -2,8 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowUp, Compass, ShieldCheck, Truck } from "lucide-react";
+import { ArrowUp, ShieldCheck, Truck } from "lucide-react";
 import { CATEGORIES } from "@/lib/categories";
+import { OzzyLogo } from "@/components/OzzyLogo";
 
 export function Footer() {
   return (
@@ -12,13 +13,8 @@ export function Footer() {
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand Column */}
           <div className="md:col-span-4 space-y-4">
-            <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ozzy-primary text-white">
-                <Compass className="h-5 w-5 text-amber-300" />
-              </div>
-              <span className="text-xl font-extrabold tracking-tight text-ozzy-ink">
-                Ozzy <span className="text-ozzy-primary">Buys</span>
-              </span>
+            <Link href="/" className="inline-block">
+              <OzzyLogo compact />
             </Link>
             <p className="text-sm leading-relaxed text-slate-500 max-w-sm">
               Australia&apos;s curated modern online marketplace. Explore 3,200+
