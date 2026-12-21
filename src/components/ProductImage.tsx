@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Package } from "lucide-react";
 
 interface ProductImageProps {
@@ -17,7 +17,15 @@ export function ProductImage({
   priority = false,
 }: ProductImageProps) {
   const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    setFailed(false);
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) {
+      setFailed(true);
+    }
+  }, [src]);
 
   if (failed || !src) {
     return (
@@ -33,22 +41,17 @@ export function ProductImage({
   }
 
   return (
-    <div className={`relative overflow-hidden bg-slate-50 ${className}`}>
-      {!loaded && (
-        <div className="absolute inset-0 animate-pulse bg-slate-200/70" />
-      )}
+    <div className={`relative overflow-hidden bg-slate-100 ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
         loading={priority ? "eager" : "lazy"}
         decoding="async"
         fetchPriority={priority ? "high" : "auto"}
-        onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
-        className={`h-full w-full object-cover transition-opacity duration-300 ${
-          loaded ? "opacity-100" : "opacity-0"
-        }`}
+        className="h-full w-full object-cover"
       />
     </div>
   );
