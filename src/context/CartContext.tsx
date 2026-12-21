@@ -1,0 +1,195 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { CartItem, Product } from "@/types";
+
+const CART_STORAGE_KEY = "my_amazon_cart_v1";
+const ORDERS_STORAGE_KEY = "my_amazon_recent_orders_v1";
+
+interface CartContextValue {
+  items: CartItem[];
+  isHydrated: boolean;
+  itemCount: number;
+  subtotal: number;
+  addItem: (product: Product | CartItem["product"], quantity?: number) => void;
+  updateQuantity: (productId: string, quantity: number) => void;
+  removeItem: (productId: string) => void;
+  clearCart: () => void;
+  recentOrderNumbers: string[];
+  saveOrderNumber: (orderNumber: string) => void;
+  toastMessage: string | null;
+}
+
+const CartContext = createContext<CartContextValue | null>(null);
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [recentOrderNumbers, setRecentOrderNumbers] = useState<string[]>([]);
+  const [isHydrated, setIsHydrated] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const savedCart = localStorage.getItem(CART_STORAGE_KEY);
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) setItems(parsed);
+      }
+      const savedOrders = localStorage.getItem(ORDERS_STORAGE_KEY);
+      if (savedOrders) {
+        const parsedOrders = JSON.parse(savedOrders);
+        if (Array.isArray(parsedOrders)) setRecentOrderNumbers(parsedOrders);
+      }
+    } catch {
+      // Ignore corrupt localStorage
+    } finally {
+      setIsHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [items, isHydrated]);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev));
+    }, 2600);
+  }, []);
+
+  const addItem = useCallback(
+    (product: Product | CartItem["product"], quantity = 1) => {
+      const safeQty = Math.max(1, Math.min(20, quantity));
+      const compactProduct: CartItem["product"] = {
+        id: product.id,
+        name: product.name,
+        brand: product.brand,
+        price: product.price,
+        original_price: product.original_price,
+        image_url: product.image_url,
+        category: product.category,
+        category_slug: product.category_slug,
+        is_prime: product.is_prime,
+        stock: product.stock,
+      };
+
+      setItems((prev) => {
+        const idx = prev.findIndex((item) => item.product.id === product.id);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = {
+            ...next[idx],
+            quantity: Math.min(20, next[idx].quantity + safeQty),
+          };
+          return next;
+        }
+        return [...prev, { product: compactProduct, quantity: safeQty }];
+      });
+
+      showToast(`Added "${product.brand}" item to your cart`);
+    },
+    [showToast]
+  );
+
+  const updateQuantity = useCallback((productId: string, quantity: number) => {
+    setItems((prev) => {
+      if (quantity <= 0) {
+        return prev.filter((item) => item.product.id !== productId);
+      }
+      return prev.map((item) =>
+        item.product.id === productId
+          ? { ...item, quantity: Math.min(20, quantity) }
+          : item
+      );
+    });
+  }, []);
+
+  const removeItem = useCallback((productId: string) => {
+    setItems((prev) => prev.filter((item) => item.product.id !== productId));
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setItems([]);
+  }, []);
+
+  const saveOrderNumber = useCallback((orderNumber: string) => {
+    setRecentOrderNumbers((prev) => {
+      const next = [orderNumber, ...prev.filter((o) => o !== orderNumber)].slice(
+        0,
+        20
+      );
+      try {
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  }, []);
+
+  const itemCount = useMemo(
+    () => items.reduce((sum, item) => sum + item.quantity, 0),
+    [items]
+  );
+
+  const subtotal = useMemo(
+    () =>
+      Number(
+        items
+          .reduce((sum, item) => sum + item.product.price * item.quantity, 0)
+          .toFixed(2)
+      ),
+    [items]
+  );
+
+  return (
+    <CartContext.Provider
+      value={{
+        items,
+        isHydrated,
+        itemCount,
+        subtotal,
+        addItem,
+        updateQuantity,
+        removeItem,
+        clearCart,
+        recentOrderNumbers,
+        saveOrderNumber,
+        toastMessage,
+      }}
+    >
+      {children}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-lg bg-amazon-navy px-4 py-3 text-sm font-medium text-white shadow-xl border border-amazon-orange/40"
+        >
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart() {
+  const ctx = useContext(CartContext);
+  if (!ctx) {
+    throw new Error("useCart must be used inside CartProvider");
+  }
+  return ctx;
+}
