@@ -67,9 +67,10 @@ export function verifyOrderEmailData(
   const output: OrderEmailItem[] = [];
   let subtotal = 0;
   for (const item of order.items) {
-    if (!present(item.name) || !safeInt(item.quantity, 1) || !safeInt(item.audUnitMinor, 1)) fail();
-    output.push({ name: item.name, quantity: item.quantity, audUnitMinor: item.audUnitMinor, image: item.image });
-    subtotal += item.audUnitMinor * item.quantity;
+    const unit = item.audUnitMinor;
+    if (!present(item.name) || !safeInt(item.quantity, 1) || !safeInt(unit, 1)) fail();
+    output.push({ name: item.name, quantity: item.quantity, audUnitMinor: unit!, image: item.image });
+    subtotal += unit! * item.quantity;
   }
   if (subtotal !== order.aud_unit_minor) fail();
 
