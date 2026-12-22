@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowLeft, ArrowRight, Loader2, Lock, MapPin, UserRound } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Loader2, Lock, MapPin, Tag, UserRound, X } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import type { CartItem, GuestShippingDetails } from "@/types";
 import {
@@ -51,6 +51,10 @@ function CheckoutContent() {
   const [submitting, setSubmitting] = useState(false);
   const [paymentSession, setPaymentSession] = useState<LiveCheckoutSession | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; percentOff: number } | null>(null);
+  const [promoLoading, setPromoLoading] = useState(false);
+  const [promoError, setPromoError] = useState<string | null>(null);
   const [shipping, setShipping] = useState<GuestShippingDetails>({
     fullName: "", email: "", phone: "", addressLine1: "", addressLine2: "",
     city: "", state: "NSW", postalCode: "", country: "AU",
@@ -85,19 +89,69 @@ function CheckoutContent() {
   }, [buyNowId, buyNowQty]);
 
   const activeItems = buyNowId ? (buyNowItem ? [buyNowItem] : []) : cartItems;
-  const items = activeItems.map(({ product, quantity }) => ({
-    id: product.id, name: product.name, image: product.image_url,
-    unitMinor: Math.round(product.price * 100), quantity,
-  }));
+  const items = activeItems.map(({ product, quantity }) => {
+    const baseUnitMinor = Math.round(product.price * 100);
+    const discountedUnitMinor = appliedPromo
+      ? Math.max(1, Math.round((baseUnitMinor * (100 - appliedPromo.percentOff)) / 100))
+      : baseUnitMinor;
+    return {
+      id: product.id,
+      name: product.name,
+      image: product.image_url,
+      unitMinor: discountedUnitMinor,
+      baseUnitMinor,
+      quantity,
+    };
+  });
+  const baseSubtotalMinor = items.reduce((sum, item) => sum + item.baseUnitMinor * item.quantity, 0);
   const subtotalMinor = items.reduce((sum, item) => sum + item.unitMinor * item.quantity, 0);
+  const discountMinor = Math.max(0, baseSubtotalMinor - subtotalMinor);
   const deliveryMinor = subtotalMinor >= 10000 || subtotalMinor === 0 ? 0 : 599;
   const quote: CheckoutQuote = {
-    items,
+    items: items.map(({ id, name, image, unitMinor, quantity }) => ({
+      id, name, image, unitMinor, quantity,
+    })),
+    baseSubtotalMinor,
     subtotalMinor,
+    discountMinor,
+    promoCode: appliedPromo?.code ?? null,
+    promoPercentOff: appliedPromo?.percentOff ?? 0,
     deliveryMinor,
     taxMinor: 0,
     audMinor: subtotalMinor + deliveryMinor,
   };
+
+  async function handleApplyPromo() {
+    const code = promoInput.trim();
+    if (!code || promoLoading) return;
+    setPromoError(null);
+    setPromoLoading(true);
+    try {
+      const res = await fetch("/api/checkout/promo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.valid) {
+        setAppliedPromo(null);
+        setPromoError(data.error || "Invalid promo code. Please check and try again.");
+        return;
+      }
+      setAppliedPromo({ code: data.code, percentOff: data.percentOff });
+      setPromoInput("");
+      setPromoError(null);
+    } catch {
+      setPromoError("Unable to verify promo code right now.");
+    } finally {
+      setPromoLoading(false);
+    }
+  }
+
+  function handleRemovePromo() {
+    setAppliedPromo(null);
+    setPromoError(null);
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -110,6 +164,7 @@ function CheckoutContent() {
         body: JSON.stringify({
           items: activeItems.map((it) => ({ productId: it.product.id, quantity: it.quantity })),
           shipping,
+          ...(appliedPromo ? { promoCode: appliedPromo.code } : {}),
         }),
       });
       const data = await res.json();
@@ -237,7 +292,67 @@ function CheckoutContent() {
           </section>
         </div>
 
-        <OrderSummary quote={quote} live={true}>
+        <OrderSummary
+          quote={quote}
+          live={true}
+          promoSlot={
+            <div>
+              <label htmlFor="checkout-promo-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Promo code
+              </label>
+              {appliedPromo ? (
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-ozzy-primary">
+                    <Tag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {appliedPromo.code} applied ({appliedPromo.percentOff}% off)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleRemovePromo}
+                    aria-label="Remove promo code"
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-slate-600 hover:bg-emerald-100 hover:text-ozzy-ink"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" /> Remove
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    id="checkout-promo-input"
+                    type="text"
+                    value={promoInput}
+                    onChange={(e) => {
+                      setPromoInput(e.target.value);
+                      if (promoError) setPromoError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void handleApplyPromo();
+                      }
+                    }}
+                    placeholder="Enter promo code"
+                    maxLength={40}
+                    className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ozzy-ink uppercase placeholder:normal-case placeholder:text-slate-400 outline-none focus:border-ozzy-primary focus:ring-2 focus:ring-emerald-100"
+                  />
+                  <button
+                    type="button"
+                    disabled={promoLoading || !promoInput.trim()}
+                    onClick={() => { void handleApplyPromo(); }}
+                    className="shrink-0 rounded-lg border border-ozzy-primary bg-white px-4 py-2 text-xs font-semibold text-ozzy-primary hover:bg-emerald-50 disabled:opacity-50 transition-colors"
+                  >
+                    {promoLoading ? "Checking…" : "Apply"}
+                  </button>
+                </div>
+              )}
+              {promoError && (
+                <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700">
+                  {promoError}
+                </p>
+              )}
+            </div>
+          }
+        >
           <button
             type="submit"
             disabled={submitting}

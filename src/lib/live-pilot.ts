@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { deliverPaidOrderEmail } from "@/lib/order-email-delivery";
+import { applyPromoToMinor, normalizePromoCode, resolvePromoCode } from "@/lib/promo";
 
 const FLOW = "store_live_checkout_v1";
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -43,6 +44,12 @@ export async function createLivePilot(request: NextRequest) {
     const body = await request.json();
     const items = body?.items;
     const shipping = body?.shipping;
+    const rawPromoCode = normalizePromoCode(body?.promoCode);
+    const appliedPromo = rawPromoCode ? resolvePromoCode(rawPromoCode) : null;
+
+    if (rawPromoCode && !appliedPromo) {
+      return reply({ error: "Invalid promo code. Please check and try again." }, 400);
+    }
 
     if (!Array.isArray(items) || items.length === 0 || items.length > 99) {
       return reply({ error: "Select items first." }, 400);
@@ -78,6 +85,7 @@ export async function createLivePilot(request: NextRequest) {
     }
 
     // All catalogue prices in Supabase are stored natively in AUD
+    let baseSubtotalMinor = 0;
     let audSubtotalMinor = 0;
 
     const quotedItems: {
@@ -100,20 +108,22 @@ export async function createLivePilot(request: NextRequest) {
 
     for (const [productId, quantity] of quantities) {
       const product = productById.get(productId);
-      const audUnitMinor = Math.round(Number(product?.price) * 100);
+      const baseUnitMinor = Math.round(Number(product?.price) * 100);
       if (
         !product ||
         typeof product.name !== "string" || !product.name.trim() ||
         (!Number.isSafeInteger(Number(product.stock)) || product.stock == null || Number(product.stock) < quantity) ||
-        !Number.isSafeInteger(audUnitMinor) ||
-        audUnitMinor <= 0
+        !Number.isSafeInteger(baseUnitMinor) ||
+        baseUnitMinor <= 0
       ) {
         return reply({ error: "One or more items in your bag are unavailable." }, 409);
       }
 
-      if (audUnitMinor > 99999999) {
+      const audUnitMinor = applyPromoToMinor(baseUnitMinor, appliedPromo);
+      if (!Number.isSafeInteger(audUnitMinor) || audUnitMinor <= 0 || audUnitMinor > 99999999) {
         return reply({ error: "Invalid checkout amount." }, 400);
       }
+      baseSubtotalMinor += baseUnitMinor * quantity;
       audSubtotalMinor += audUnitMinor * quantity;
 
       quotedItems.push({
@@ -125,6 +135,7 @@ export async function createLivePilot(request: NextRequest) {
         audUnitMinor,
       });
     }
+    const discountMinor = Math.max(0, baseSubtotalMinor - audSubtotalMinor);
     const audShippingMinor = audSubtotalMinor >= 10000 ? 0 : 599;
 
     const audTotalMinor = audSubtotalMinor + audShippingMinor;
@@ -221,6 +232,13 @@ export async function createLivePilot(request: NextRequest) {
           customer_phone: shipping.phone.trim(),
           shipping_address: `${address.line1}${address.line2 ? ", " + address.line2 : ""}, ${address.city}, ${address.state} ${address.postal_code}, ${address.country}`,
           pricing_currency: "aud",
+          ...(appliedPromo
+            ? {
+                promo_code: appliedPromo.code,
+                promo_percent_off: String(appliedPromo.percentOff),
+                discount_minor: String(discountMinor),
+              }
+            : {}),
         },
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       },
@@ -251,7 +269,11 @@ export async function createLivePilot(request: NextRequest) {
       sessionId: session.id,
       token,
       audMinor: audTotalMinor,
+      baseSubtotalMinor,
       subtotalMinor: audSubtotalMinor,
+      discountMinor,
+      promoCode: appliedPromo?.code ?? null,
+      promoPercentOff: appliedPromo?.percentOff ?? 0,
       deliveryMinor: audShippingMinor,
       taxMinor: 0,
       audShippingMinor,

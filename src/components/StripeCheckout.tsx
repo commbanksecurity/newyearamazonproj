@@ -15,7 +15,11 @@ export interface QuoteItem {
 }
 export interface CheckoutQuote {
   items: QuoteItem[];
+  baseSubtotalMinor?: number;
   subtotalMinor: number;
+  discountMinor?: number;
+  promoCode?: string | null;
+  promoPercentOff?: number;
   deliveryMinor: number;
   taxMinor: number;
   audMinor: number;
@@ -66,12 +70,21 @@ export function CheckoutHeading({ step }: { step: "details" | "payment" | "compl
   );
 }
 
-export function OrderSummary({ quote, session, children }: {
+export function OrderSummary({ quote, session, promoSlot, children }: {
   quote: CheckoutQuote;
   session?: LiveCheckoutSession;
+  promoSlot?: ReactNode;
   children?: ReactNode;
   live?: boolean;
 }) {
+  const activeQuote = session ?? quote;
+  const discountMinor = activeQuote.discountMinor ?? 0;
+  const displaySubtotalMinor =
+    discountMinor > 0 && activeQuote.baseSubtotalMinor
+      ? activeQuote.baseSubtotalMinor
+      : activeQuote.subtotalMinor;
+  const deliveryMinor = session?.audShippingMinor ?? quote.deliveryMinor;
+
   return (
     <aside aria-label="Order summary" className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
       <h2 className="flex items-center gap-2 text-lg font-bold text-ozzy-ink">
@@ -89,14 +102,30 @@ export function OrderSummary({ quote, session, children }: {
           </div>
         ))}
       </div>
-      <dl className="space-y-3 border-t border-slate-200 pt-4 text-sm text-slate-600">
-        <div className="flex justify-between gap-3"><dt>Items subtotal</dt><dd className="font-medium text-ozzy-ink">{aud(quote.subtotalMinor)}</dd></div>
+      {promoSlot && (
+        <div className="border-t border-slate-200 pt-4 pb-1">
+          {promoSlot}
+        </div>
+      )}
+      <dl className="mt-3 space-y-3 border-t border-slate-200 pt-4 text-sm text-slate-600">
+        <div className="flex justify-between gap-3">
+          <dt>Items subtotal</dt>
+          <dd className="font-medium text-ozzy-ink">{aud(displaySubtotalMinor)}</dd>
+        </div>
+        {discountMinor > 0 && (
+          <div className="flex justify-between gap-3 text-ozzy-primary">
+            <dt className="font-medium">
+              Promo{activeQuote.promoCode ? ` (${activeQuote.promoCode}` : ""}
+              {activeQuote.promoPercentOff ? ` · ${activeQuote.promoPercentOff}% off` : ""}
+              {activeQuote.promoCode ? ")" : ""}
+            </dt>
+            <dd className="font-bold">-{aud(discountMinor)}</dd>
+          </div>
+        )}
         <div className="flex justify-between gap-3">
           <dt>Delivery</dt>
           <dd className="font-medium text-ozzy-ink">
-            {(session?.audShippingMinor ?? quote.deliveryMinor) === 0
-              ? "FREE"
-              : aud(session?.audShippingMinor ?? quote.deliveryMinor)}
+            {deliveryMinor === 0 ? "FREE" : aud(deliveryMinor)}
           </dd>
         </div>
       </dl>
