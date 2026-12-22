@@ -4,7 +4,7 @@ import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
-const FLOW = "ozzy_live_checkout_v1";
+const FLOW = "store_live_checkout_v1";
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const LIVE_SESSION = /^cs_live_[A-Za-z0-9]+$/;
 const headers = { "Cache-Control": "no-store" };
@@ -184,7 +184,7 @@ export async function createLivePilot(request: NextRequest) {
     }
 
     orderId = randomUUID();
-    const orderNumber = "OZY-" + orderId.replace(/-/g, "").toUpperCase();
+    const orderNumber = "NEW-" + orderId.replace(/-/g, "").toUpperCase();
     const token = randomBytes(32).toString("hex");
     const address = {
       line1: shipping.addressLine1.trim(),
@@ -235,7 +235,7 @@ export async function createLivePilot(request: NextRequest) {
         phone: shipping.phone.trim(),
         shipping: { name: shipping.fullName.trim(), address, phone: shipping.phone.trim() },
       },
-      { idempotencyKey: "ozzy-customer-" + orderId }
+      { idempotencyKey: "customer-" + orderId }
     );
 
     const session = await stripe.checkout.sessions.create(
@@ -262,7 +262,7 @@ export async function createLivePilot(request: NextRequest) {
         },
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       },
-      { idempotencyKey: "ozzy-checkout-" + orderId }
+      { idempotencyKey: "checkout-" + orderId }
     );
 
     createdSessionId = session.id;
