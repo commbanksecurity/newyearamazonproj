@@ -55,7 +55,7 @@ export default function OrdersPage() {
             Order reference
             <input type="text" required value={orderNumber} maxLength={36}
               onChange={(e) => setOrderNumber(e.target.value)}
-              placeholder="OZY-…" autoComplete="off" className={field + " mt-1.5"} />
+              placeholder="NEW-…" autoComplete="off" className={field + " mt-1.5"} />
           </label>
           <label className="block text-sm font-semibold text-ozzy-ink">
             Checkout email
