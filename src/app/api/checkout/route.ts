@@ -1,204 +1,77 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 import { getProductById } from "@/lib/products";
-import { getStripe } from "@/lib/stripe";
-import {
-  attachStripeSessionToOrder,
-  createOrderRecord,
-} from "@/lib/orders";
-import { GuestShippingDetails, OrderItem } from "@/types";
+import { FLOW, getAudRate, sandboxStripe, tokenHash } from "@/lib/sandbox-checkout";
 
-interface CheckoutRequestBody {
-  items: { productId: string; quantity: number }[];
-  shipping: GuestShippingDetails;
-}
-
-const FREE_SHIPPING_THRESHOLD = 100;
-const STANDARD_SHIPPING_FEE = 5.99;
-const ESTIMATED_TAX_RATE = 0.08;
+export const runtime = "nodejs";
 
 export async function POST(request: NextRequest) {
+  const stripe = sandboxStripe();
+  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ||
+    process.env.STRIPE_PUBLISHABLE_KEY;
+  if (!stripe || !publishableKey?.startsWith("pk_test_") ||
+      !process.env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_")) {
+    return NextResponse.json({ error: "Checkout is temporarily unavailable." }, { status: 503 });
+  }
+
   try {
-    const stripe = getStripe();
-
-    if (
-      !stripe ||
-      process.env.VERCEL_ENV !== "preview" ||
-      !process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") ||
-      process.env.CHECKOUT_SANDBOX_ENABLED !== "true"
-    ) {
-      return NextResponse.json(
-        { error: "Checkout is temporarily unavailable." },
-        { status: 503 }
-      );
+    const { items } = await request.json();
+    if (!Array.isArray(items) || items.length === 0 || items.length > 50) {
+      return NextResponse.json({ error: "Select items first." }, { status: 400 });
     }
-
-    const body = (await request.json()) as CheckoutRequestBody;
-
-    if (
-      !body?.items ||
-      !Array.isArray(body.items) ||
-      body.items.length === 0
-    ) {
-      return NextResponse.json(
-        { error: "Your cart is empty." },
-        { status: 400 }
-      );
-    }
-
-    const shipping = body.shipping;
-
-    if (
-      !shipping?.fullName?.trim() ||
-      !shipping?.email?.trim() ||
-      !shipping?.addressLine1?.trim() ||
-      !shipping?.city?.trim() ||
-      !shipping?.state?.trim() ||
-      !shipping?.postalCode?.trim()
-    ) {
-      return NextResponse.json(
-        { error: "Please complete all required shipping details." },
-        { status: 400 }
-      );
-    }
-
-    // Resolve original USD product prices on the server
-    const resolvedItems: OrderItem[] = [];
-
-    for (const raw of body.items) {
-      const qty = Math.min(
-        20,
-        Math.max(1, Math.floor(Number(raw.quantity) || 1))
-      );
-
-      const product = await getProductById(raw.productId);
-
-      if (!product) {
-        return NextResponse.json(
-          { error: `Product ${raw.productId} is no longer available.` },
-          { status: 400 }
-        );
+    // Read existing USD prices only. Never create production orders in sandbox.
+    let subtotal = 0;
+    for (const item of items) {
+      if (typeof item?.productId !== "string" || item.productId.length > 128 ||
+          !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
+        return NextResponse.json({ error: "Invalid item quantity." }, { status: 400 });
       }
-
-      resolvedItems.push({
-        product_id: product.id,
-        product_name: product.name,
-        product_image: product.image_url,
-        unit_price: product.price,
-        quantity: qty,
-      });
+      const product = await getProductById(item.productId);
+      const unit = Math.round(Number(product?.price) * 100);
+      if (!product || !Number.isSafeInteger(unit) || unit <= 0) {
+        return NextResponse.json({ error: "Item unavailable." }, { status: 400 });
+      }
+      subtotal += unit * item.quantity;
+    }
+    // Existing checkout calculation, for test simulation only.
+    const delivery = subtotal >= 10000 ? 0 : 599;
+    const simulatedTax = Math.round(subtotal * 0.08);
+    const usdMinor = subtotal + delivery + simulatedTax;
+    const { rate, date } = await getAudRate();
+    const audMinor = Math.round(usdMinor * rate);
+    if (!Number.isSafeInteger(audMinor) || audMinor < 50 || audMinor > 99999999) {
+      return NextResponse.json({ error: "Invalid checkout amount." }, { status: 400 });
     }
 
-    const subtotal = Number(
-      resolvedItems
-        .reduce(
-          (sum, item) => sum + item.unit_price * item.quantity,
-          0
-        )
-        .toFixed(2)
-    );
-
-    const shippingCost =
-      subtotal >= FREE_SHIPPING_THRESHOLD
-        ? 0
-        : STANDARD_SHIPPING_FEE;
-
-    const tax = Number(
-      (subtotal * ESTIMATED_TAX_RATE).toFixed(2)
-    );
-
-    const total = Number(
-      (subtotal + shippingCost + tax).toFixed(2)
-    );
-
-    const origin =
-      process.env.NEXT_PUBLIC_APP_URL ||
-      request.nextUrl.origin;
-
-    // Create a pending order
-    const order = await createOrderRecord({
-      shipping,
-      items: resolvedItems,
-      subtotal,
-      shippingCost,
-      tax,
-      total,
-      status: "PENDING",
-    });
-
-    // Preserve original USD catalogue pricing
-    const lineItems = resolvedItems.map((item) => ({
-      price_data: {
-        currency: "usd",
-        product_data: {
-          name: item.product_name.slice(0, 120),
-          images: item.product_image
-            ? [item.product_image]
-            : undefined,
-        },
-        unit_amount: Math.round(item.unit_price * 100),
-      },
-      quantity: item.quantity,
-    }));
-
-    if (shippingCost > 0) {
-      lineItems.push({
-        price_data: {
-          currency: "usd",
-          product_data: {
-            name: "Standard Shipping",
-            images: undefined,
-          },
-          unit_amount: Math.round(shippingCost * 100),
-        },
-        quantity: 1,
-      });
-    }
-
-    if (tax > 0) {
-      lineItems.push({
-        price_data: {
-          currency: "usd",
-          product_data: {
-            name: "Estimated GST & Tax",
-            images: undefined,
-          },
-          unit_amount: Math.round(tax * 100),
-        },
-        quantity: 1,
-      });
-    }
-
+    const token = randomBytes(32).toString("hex");
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      ui_mode: "embedded",
+      redirect_on_completion: "never",
       payment_method_types: ["card"],
-      customer_email: shipping.email,
-      line_items: lineItems,
+      adaptive_pricing: { enabled: false },
+      line_items: [{ price_data: {
+        currency: "aud",
+        product_data: { name: "Ozzy Buys sandbox checkout — no goods supplied" },
+        unit_amount: audMinor,
+      }, quantity: 1 }],
       metadata: {
-        order_id: order.id,
-        order_number: order.order_number,
+        flow: FLOW, aud_total_minor: String(audMinor),
+        usd_total_minor: String(usdMinor), fx_rate: String(rate),
+        fx_date: date, owner_token_hash: tokenHash(token),
       },
-      success_url:
-        `${origin}/order-success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url:
-        `${origin}/checkout?cancelled=true`,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
     });
-
-    await attachStripeSessionToOrder(order.id, session.id);
+    if (session.livemode || !session.client_secret || session.currency !== "aud" ||
+        session.amount_total !== audMinor) {
+      throw new Error("Invalid sandbox session");
+    }
 
     return NextResponse.json({
-      mode: "stripe",
-      checkoutUrl: session.url,
-      orderNumber: order.order_number,
-    });
-
-  } catch (err) {
-    console.error("POST /api/checkout error:", err);
-
-    return NextResponse.json(
-      {
-        error: "Unable to initiate checkout. Please try again.",
-      },
-      { status: 500 }
-    );
+      clientSecret: session.client_secret, publishableKey, sessionId: session.id,
+      token, usdMinor, audMinor, rate, date,
+    }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Could not start sandbox checkout. Please try again." }, { status: 503 });
   }
 }

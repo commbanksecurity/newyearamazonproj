@@ -14,6 +14,7 @@ import {
 import { useCart } from "@/context/CartContext";
 import { ProductImage } from "@/components/ProductImage";
 import { CartItem, GuestShippingDetails } from "@/types";
+import { SandboxStripeCheckout, type SandboxSession } from "@/components/SandboxStripeCheckout";
 
 const FREE_SHIPPING_THRESHOLD = 100;
 const STANDARD_SHIPPING_FEE = 5.99;
@@ -55,6 +56,7 @@ function CheckoutContent() {
   const [buyNowItem, setBuyNowItem] = useState<CartItem | null>(null);
   const [loadingBuyNow, setLoadingBuyNow] = useState(Boolean(buyNowId));
   const [submitting, setSubmitting] = useState(false);
+  const [paymentSession, setPaymentSession] = useState<SandboxSession | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [shipping, setShipping] = useState<GuestShippingDetails>({
@@ -137,7 +139,6 @@ function CheckoutContent() {
             productId: it.product.id,
             quantity: it.quantity,
           })),
-          shipping,
         }),
       });
 
@@ -146,11 +147,10 @@ function CheckoutContent() {
         throw new Error(data.error || "Could not start checkout");
       }
 
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-      } else {
-        throw new Error("Missing checkout redirect URL");
+      if (!data.clientSecret || !data.sessionId || !data.publishableKey) {
+        throw new Error("Missing sandbox payment session");
       }
+      setPaymentSession(data);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : "Something went wrong."
@@ -158,6 +158,8 @@ function CheckoutContent() {
       setSubmitting(false);
     }
   };
+
+  if (paymentSession) return <SandboxStripeCheckout session={paymentSession} />;
 
   if (!isHydrated || loadingBuyNow) {
     return (
@@ -197,8 +199,9 @@ function CheckoutContent() {
             Express Guest Checkout
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            No account required — enter your delivery details below to complete
-            your Ozzy Buys order.
+            {process.env.NEXT_PUBLIC_VERCEL_ENV === "preview"
+              ? "Sandbox checkout — enter sample delivery details only."
+              : "Enter your delivery details below to continue."}
           </p>
         </div>
         <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-ozzy-primary">
@@ -439,11 +442,11 @@ function CheckoutContent() {
                       {product.name}
                     </p>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Qty: {quantity} × ${product.price.toFixed(2)}
+                      Qty: {quantity} × US${product.price.toFixed(2)}
                     </p>
                   </div>
                   <span className="text-sm font-bold text-ozzy-ink shrink-0">
-                    ${(product.price * quantity).toFixed(2)}
+                    US${(product.price * quantity).toFixed(2)}
                   </span>
                 </div>
               ))}
@@ -462,7 +465,7 @@ function CheckoutContent() {
               <div className="flex justify-between">
                 <span>Items Subtotal</span>
                 <span className="font-medium text-ozzy-ink">
-                  ${subtotal.toFixed(2)}
+                  US${subtotal.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -474,19 +477,19 @@ function CheckoutContent() {
                       : "font-medium text-ozzy-ink"
                   }
                 >
-                  {shippingCost === 0 ? "FREE" : `$${shippingCost.toFixed(2)}`}
+                  {shippingCost === 0 ? "FREE" : `US$${shippingCost.toFixed(2)}`}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span>Estimated GST &amp; Tax</span>
+                <span>Estimated tax (sandbox)</span>
                 <span className="font-medium text-ozzy-ink">
-                  ${tax.toFixed(2)}
+                  US${tax.toFixed(2)}
                 </span>
               </div>
               <hr className="my-3 border-slate-100" />
               <div className="flex justify-between text-lg font-extrabold text-ozzy-ink">
                 <span>Total</span>
-                <span>${total.toFixed(2)}</span>
+                <span>US${total.toFixed(2)}</span>
               </div>
             </div>
 
@@ -502,8 +505,7 @@ function CheckoutContent() {
                 </>
               ) : (
                 <>
-                  <CreditCard className="h-4 w-4" /> Place Order &amp; Pay
-                  Securely
+                  <CreditCard className="h-4 w-4" /> Review AUD Total &amp; Pay
                 </>
               )}
             </button>
@@ -511,7 +513,7 @@ function CheckoutContent() {
             <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-500 border border-slate-100">
               <ShieldCheck className="h-4 w-4 text-ozzy-primary shrink-0 mt-0.5" />
               <span>
-                Your order is saved securely and processed via Stripe Checkout.
+                The AUD total is shown before payment.
                 Card details are never stored on our servers.
               </span>
             </div>
