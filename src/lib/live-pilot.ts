@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { deliverPaidOrderEmail } from "@/lib/order-email-delivery";
 
 const FLOW = "store_live_checkout_v1";
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -464,8 +465,11 @@ export async function livePilotWebhook(request: NextRequest) {
       p_amount: session.amount_total,
       p_paid_at: new Date(event.created * 1000).toISOString(),
     });
-    return paymentError || paid !== true
-      ? reply({ error: "Retry later" }, 503)
+    if (paymentError || paid !== true) return reply({ error: "Retry later" }, 503);
+    // Separate delivery from the already-committed order transaction.
+    const confirmation = await deliverPaidOrderEmail(stripe, admin, orderId);
+    return confirmation === "retry"
+      ? reply({ error: "Retry confirmation delivery" }, 503)
       : reply({ received: true });
   } catch {
     return reply({ error: "Retry later" }, 503);
