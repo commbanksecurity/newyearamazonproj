@@ -161,7 +161,7 @@ export function LiveStripeCheckout({ session, onBack, clearBagOnSuccess = true }
         if (response.ok && result.verified === true) {
           if (!Number.isSafeInteger(result.paidMinor) || result.paidMinor <= 0 ||
               result.paidMinor !== session.audMinor ||
-              typeof result.orderNumber !== "string" || !result.orderNumber.startsWith("OZY-")) {
+              typeof result.orderNumber !== "string" || !result.orderNumber.startsWith("NEW-")) {
             setPhase("waiting"); return;
           }
           if (!finalized.current) {
