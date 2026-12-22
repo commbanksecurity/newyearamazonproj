@@ -7,7 +7,7 @@ interface OzzyLogoProps {
 export function OzzyLogo({ compact = false }: OzzyLogoProps) {
   return (
     <div className="flex items-center gap-2.5 shrink-0 group">
-      {/* Custom Shopping Bag + Christmas Hat SVG Icon */}
+      {/* Custom Smiley Shopping Bag wearing a Christmas Cap (no handle rope) */}
       <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-ozzy-primary shadow-sm group-hover:bg-ozzy-primary-hover transition-colors">
         <svg
           viewBox="0 0 40 40"
@@ -16,38 +16,48 @@ export function OzzyLogo({ compact = false }: OzzyLogoProps) {
           className="h-9 w-9 overflow-visible"
           aria-hidden="true"
         >
-          {/* Shopping Bag Handle */}
-          <path
-            d="M15 17V14.5C15 11.74 17.24 9.5 20 9.5C22.76 9.5 25 11.74 25 14.5V17"
-            stroke="#FDE68A"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
           {/* Shopping Bag Body */}
           <path
-            d="M10.5 16.5H29.5L31 32.5C31.1 33.6 30.23 34.5 29.12 34.5H10.88C9.77 34.5 8.9 33.6 9 32.5L10.5 16.5Z"
+            d="M10.2 16.8H29.8L31.2 32.4C31.3 33.6 30.36 34.6 29.15 34.6H10.85C9.64 34.6 8.7 33.6 8.8 32.4L10.2 16.8Z"
             fill="#FFFFFF"
           />
-          {/* Subtle bag fold smile */}
+
+          {/* Centered Smiley Face: 2 Eye Dots + Happy Smile */}
+          <circle cx="15.8" cy="23.4" r="1.55" fill="#0F5132" />
+          <circle cx="24.2" cy="23.4" r="1.55" fill="#0F5132" />
           <path
-            d="M15.5 22C16.7 23.8 18.2 24.7 20 24.7C21.8 24.7 23.3 23.8 24.5 22"
+            d="M15.2 27.6C16.5 29.8 18.2 30.7 20 30.7C21.8 30.7 23.5 29.8 24.8 27.6"
             stroke="#0F5132"
-            strokeWidth="2"
+            strokeWidth="2.1"
             strokeLinecap="round"
+            fill="none"
           />
 
-          {/* Cute Tilted Santa / Christmas Hat perched on top-right corner */}
-          <g transform="translate(15, 0) rotate(14 10 10)">
-            {/* Red hat cone */}
-            <path
-              d="M3 13.5C4.5 6.8 9.2 3.2 15.8 4.4C17.8 4.8 19.6 6.2 20.4 7.8C17.6 7.5 15.8 8.7 15.2 13.5H3Z"
-              fill="#DC2626"
-            />
-            {/* White fluffy brim */}
-            <rect x="1.8" y="12.2" width="14.6" height="3.2" rx="1.6" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="0.6" />
-            {/* White pom-pom */}
-            <circle cx="20.6" cy="8.2" r="2.5" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="0.6" />
-          </g>
+          {/* Christmas Cap perched cleanly on top of the bag (no bag rope) */}
+          <path
+            d="M9.8 16C11.3 7.8 17.8 4.4 25.1 5.9C28.5 6.6 31.1 8.7 32.2 11.4C28.5 10.3 26.6 12 26.4 16H9.8Z"
+            fill="#DC2626"
+          />
+          {/* Fluffy White Brim */}
+          <rect
+            x="8.6"
+            y="14.3"
+            width="19.8"
+            height="3.6"
+            rx="1.8"
+            fill="#FFFFFF"
+            stroke="#CBD5E1"
+            strokeWidth="0.7"
+          />
+          {/* Fluffy White Pom-Pom */}
+          <circle
+            cx="32.4"
+            cy="11.7"
+            r="2.7"
+            fill="#FFFFFF"
+            stroke="#CBD5E1"
+            strokeWidth="0.7"
+          />
         </svg>
       </div>
 
