@@ -1,23 +1,15 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  AlertCircle,
-  CreditCard,
-  Loader2,
-  Lock,
-  MapPin,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Loader2, Lock, MapPin, UserRound } from "lucide-react";
 import { useCart } from "@/context/CartContext";
-import { ProductImage } from "@/components/ProductImage";
-import { CartItem, GuestShippingDetails } from "@/types";
-
-const FREE_SHIPPING_THRESHOLD = 100;
-const STANDARD_SHIPPING_FEE = 5.99;
-const ESTIMATED_TAX_RATE = 0.08;
+import type { CartItem, GuestShippingDetails } from "@/types";
+import {
+  CheckoutHeading, OrderSummary, LiveStripeCheckout,
+  type CheckoutQuote, type LiveCheckoutSession,
+} from "@/components/StripeCheckout";
 
 const AUSTRALIAN_STATES = [
   { code: "NSW", label: "New South Wales (NSW)" },
@@ -44,145 +36,112 @@ const COUNTRIES = [
   { code: "AE", name: "United Arab Emirates" },
 ];
 
+const fieldClass = "mt-1.5 block w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-ozzy-ink outline-none placeholder:text-slate-400 focus:border-ozzy-primary focus:ring-2 focus:ring-emerald-100";
+const labelClass = "block min-w-0 text-sm font-medium text-slate-700";
+
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const buyNowId = searchParams.get("buyNow");
-  const buyNowQty = Math.max(1, Number(searchParams.get("qty") || 1));
+  const qty = Number(searchParams.get("qty") || 1);
+  const buyNowQty = Number.isInteger(qty) ? Math.min(999999, Math.max(1, qty)) : 1;
   const wasCancelled = searchParams.get("cancelled") === "true";
-
   const { items: cartItems, isHydrated } = useCart();
-
   const [buyNowItem, setBuyNowItem] = useState<CartItem | null>(null);
   const [loadingBuyNow, setLoadingBuyNow] = useState(Boolean(buyNowId));
   const [submitting, setSubmitting] = useState(false);
+  const [paymentSession, setPaymentSession] = useState<LiveCheckoutSession | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
   const [shipping, setShipping] = useState<GuestShippingDetails>({
-    fullName: "",
-    email: "",
-    phone: "",
-    addressLine1: "",
-    addressLine2: "",
-    city: "",
-    state: "NSW",
-    postalCode: "",
-    country: "AU",
+    fullName: "", email: "", phone: "", addressLine1: "", addressLine2: "",
+    city: "", state: "NSW", postalCode: "", country: "AU",
   });
-
   const isAustralia = shipping.country === "AU";
 
+  function changeField<K extends keyof GuestShippingDetails>(key: K, value: GuestShippingDetails[K]) {
+    setShipping((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function changeCountry(nextCountry: string) {
+    setShipping((prev) => ({
+      ...prev, country: nextCountry,
+      state: nextCountry === "AU" ? (prev.country === "AU" ? prev.state : "NSW")
+        : prev.country === "AU" ? "" : prev.state,
+    }));
+  }
+
   useEffect(() => {
-    if (!buyNowId) return;
+    if (!buyNowId) { setBuyNowItem(null); setLoadingBuyNow(false); return; }
     let active = true;
+    setBuyNowItem(null);
     setLoadingBuyNow(true);
     fetch(`/api/products/${encodeURIComponent(buyNowId)}`)
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => res.ok ? res.json() : null)
       .then((data) => {
-        if (active && data?.product) {
-          setBuyNowItem({ product: data.product, quantity: buyNowQty });
-        }
+        if (active && data?.product) setBuyNowItem({ product: data.product, quantity: buyNowQty });
       })
-      .finally(() => {
-        if (active) setLoadingBuyNow(false);
-      });
-    return () => {
-      active = false;
-    };
+      .catch(() => { if (active) setErrorMsg("Could not load the selected product."); })
+      .finally(() => { if (active) setLoadingBuyNow(false); });
+    return () => { active = false; };
   }, [buyNowId, buyNowQty]);
 
-  const activeItems: CartItem[] = buyNowId
-    ? buyNowItem
-      ? [buyNowItem]
-      : []
-    : cartItems;
+  const activeItems = buyNowId ? (buyNowItem ? [buyNowItem] : []) : cartItems;
+  const items = activeItems.map(({ product, quantity }) => ({
+    id: product.id, name: product.name, image: product.image_url,
+    unitMinor: Math.round(product.price * 100), quantity,
+  }));
+  const subtotalMinor = items.reduce((sum, item) => sum + item.unitMinor * item.quantity, 0);
+  const quote: CheckoutQuote = { items, subtotalMinor, deliveryMinor: 0, taxMinor: 0, usdMinor: subtotalMinor };
 
-  const subtotal = Number(
-    activeItems
-      .reduce((sum, item) => sum + item.product.price * item.quantity, 0)
-      .toFixed(2)
-  );
-  const shippingCost =
-    subtotal >= FREE_SHIPPING_THRESHOLD || subtotal === 0
-      ? 0
-      : STANDARD_SHIPPING_FEE;
-  const tax = Number((subtotal * ESTIMATED_TAX_RATE).toFixed(2));
-  const total = Number((subtotal + shippingCost + tax).toFixed(2));
-
-  const handleCountryChange = (nextCountry: string) => {
-    setShipping((prev) => ({
-      ...prev,
-      country: nextCountry,
-      state:
-        nextCountry === "AU"
-          ? AUSTRALIAN_STATES.some((s) => s.code === prev.state)
-            ? prev.state
-            : "NSW"
-          : prev.country === "AU"
-          ? ""
-          : prev.state,
-    }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting) return;
     setErrorMsg(null);
     setSubmitting(true);
-
     try {
       const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: activeItems.map((it) => ({
-            productId: it.product.id,
-            quantity: it.quantity,
-          })),
+          items: activeItems.map((it) => ({ productId: it.product.id, quantity: it.quantity })),
           shipping,
         }),
       });
-
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Could not start checkout");
+      if (!res.ok) throw new Error(data.error || "Could not start checkout.");
+      if (data.mode !== "live" || typeof data.orderNumber !== "string" || !data.clientSecret || !data.sessionId || !data.publishableKey ||
+          !Array.isArray(data.items) || !Number.isSafeInteger(data.audMinor)) {
+        throw new Error("Unable to prepare checkout. Please try again.");
       }
-
-      if (data.checkoutUrl) {
-        window.location.href = data.checkoutUrl;
-      } else {
-        throw new Error("Missing checkout redirect URL");
-      }
+      setPaymentSession(data);
+      window.scrollTo({ top: 0, behavior: "auto" });
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : "Something went wrong."
-      );
+      setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
       setSubmitting(false);
     }
-  };
-
-  if (!isHydrated || loadingBuyNow) {
+  }
+  if (paymentSession) {
     return (
-      <div className="mx-auto max-w-[1160px] px-4 py-16 flex justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-ozzy-primary" />
-      </div>
+      <LiveStripeCheckout
+        session={paymentSession}
+        clearBagOnSuccess={!buyNowId}
+        onBack={() => {
+          setPaymentSession(null);
+          setSubmitting(false);
+          setErrorMsg(null);
+        }}
+      />
     );
   }
+
+  if (!isHydrated || loadingBuyNow) return <LoadingCheckout />;
 
   if (activeItems.length === 0) {
     return (
       <div className="mx-auto max-w-[760px] px-4 py-12">
-        <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center shadow-xs">
-          <h1 className="text-xl font-bold text-ozzy-ink">
-            No items ready for checkout
-          </h1>
-          <p className="mt-2 text-sm text-slate-500">
-            Add products to your shopping bag first, then return here for fast
-            guest checkout.
-          </p>
-          <Link
-            href="/products"
-            className="mt-6 inline-block rounded-full bg-ozzy-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-ozzy-primary-hover"
-          >
-            Browse Catalogue
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-xl font-bold text-ozzy-ink">Your shopping bag is empty</h1>
+          {errorMsg && <p className="mt-3 text-sm text-rose-800">{errorMsg}</p>}
+          <Link href="/products" className="mt-6 inline-flex rounded-lg bg-ozzy-primary px-6 py-3 text-sm font-semibold text-white">
+            Continue shopping
           </Link>
         </div>
       </div>
@@ -190,347 +149,123 @@ function CheckoutContent() {
   }
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ozzy-ink">
-            Express Guest Checkout
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            No account required — enter your delivery details below to complete
-            your Ozzy Buys order.
-          </p>
-        </div>
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-ozzy-primary">
-          <Lock className="h-3.5 w-3.5" /> 256-Bit SSL Encrypted
-        </div>
-      </div>
+    <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8 sm:py-10">
+      <CheckoutHeading step="details" />
+      <Link href={buyNowId ? "/products" : "/cart"} className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-ozzy-primary hover:underline">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        {buyNowId ? "Continue shopping" : "Back to shopping bag"}
+      </Link>
 
-      {wasCancelled && (
-        <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>
-            Your payment was cancelled. Your bag items are safely kept—review
-            your details and try again whenever you&apos;re ready.
-          </span>
+      {(wasCancelled || errorMsg) && (
+        <div role="alert" className="mb-5 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {errorMsg || "Payment cancelled. Review your details to continue."}
         </div>
       )}
 
-      {errorMsg && (
-        <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      <form
-        onSubmit={handleSubmit}
-        className="grid grid-cols-1 gap-6 lg:grid-cols-12"
-      >
-        {/* Left: Australian-First Guest Delivery Details */}
-        <div className="lg:col-span-8 space-y-6">
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-            <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-4">
-              <h2 className="text-base font-bold text-ozzy-ink flex items-center gap-2.5">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ozzy-primary text-xs font-bold text-white">
-                  1
-                </span>
-                Contact &amp; Delivery Address
-              </h2>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-ozzy-primary">
-                <MapPin className="h-3.5 w-3.5" />
-                {isAustralia ? "Australia-Wide Delivery" : "International Delivery"}
-              </span>
+      <form onSubmit={handleSubmit} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" autoComplete="off">
+        <div className="min-w-0 space-y-5">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+            <h2 className="mb-5 flex items-center gap-2 border-b border-slate-100 pb-4 text-lg font-bold text-ozzy-ink">
+              <UserRound className="h-5 w-5 text-ozzy-primary" aria-hidden="true" /> Contact details
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={labelClass + " sm:col-span-2"}>
+                Full name
+                <input className={fieldClass} type="text" value={shipping.fullName} onChange={(e) => changeField("fullName", e.target.value)} required placeholder="Full name" />
+              </label>
+              <label className={labelClass}>
+                Email address
+                <input className={fieldClass} type="email" value={shipping.email} onChange={(e) => changeField("email", e.target.value)} required placeholder="name@example.com" />
+              </label>
+              <label className={labelClass}>
+                Phone number
+                <input className={fieldClass} type="tel" value={shipping.phone} onChange={(e) => changeField("phone", e.target.value)} required placeholder="Phone number" />
+              </label>
             </div>
+          </section>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Country / Region *
-                </label>
-                <select
-                  value={shipping.country}
-                  onChange={(e) => handleCountryChange(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-ozzy-ink focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                >
+          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
+            <h2 className="mb-5 flex items-center gap-2 border-b border-slate-100 pb-4 text-lg font-bold text-ozzy-ink">
+              <MapPin className="h-5 w-5 text-ozzy-primary" aria-hidden="true" /> Delivery address
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className={labelClass + " sm:col-span-2"}>
+                Country / region
+                <select className={fieldClass} value={shipping.country} onChange={(e) => changeCountry(e.target.value)}>
                   {COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
+                    <option key={c.code} value={c.code}>{c.name}</option>
                   ))}
                 </select>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoComplete="name"
-                  placeholder="Liam Henderson"
-                  value={shipping.fullName}
-                  onChange={(e) =>
-                    setShipping({ ...shipping, fullName: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Email Address (for receipt &amp; tracking) *
-                </label>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  placeholder="liam@example.com.au"
-                  value={shipping.email}
-                  onChange={(e) =>
-                    setShipping({ ...shipping, email: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Mobile / Phone Number *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  autoComplete="tel"
-                  placeholder={isAustralia ? "+61 412 345 678" : "+1 555 234 5678"}
-                  value={shipping.phone}
-                  onChange={(e) =>
-                    setShipping({ ...shipping, phone: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Street Address *
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoComplete="address-line1"
-                  placeholder={
-                    isAustralia ? "42 George Street" : "123 High Street"
-                  }
-                  value={shipping.addressLine1}
-                  onChange={(e) =>
-                    setShipping({ ...shipping, addressLine1: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Unit, Apartment, or Building (Optional)
-                </label>
-                <input
-                  type="text"
-                  autoComplete="address-line2"
-                  placeholder="Unit 8, Level 3"
-                  value={shipping.addressLine2}
-                  onChange={(e) =>
-                    setShipping({ ...shipping, addressLine2: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {isAustralia ? "Suburb / City *" : "City *"}
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoComplete="address-level2"
-                  placeholder={isAustralia ? "Sydney" : "Auckland"}
-                  value={shipping.city}
-                  onChange={(e) =>
-                    setShipping({ ...shipping, city: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {isAustralia ? "State / Territory *" : "State / Region *"}
-                </label>
+              </label>
+              <label className={labelClass + " sm:col-span-2"}>
+                Street address
+                <input className={fieldClass} value={shipping.addressLine1} onChange={(e) => changeField("addressLine1", e.target.value)} required placeholder="Street address" />
+              </label>
+              <label className={labelClass + " sm:col-span-2"}>
+                Apartment / unit (optional)
+                <input className={fieldClass} value={shipping.addressLine2} onChange={(e) => changeField("addressLine2", e.target.value)} placeholder="Apartment, suite, unit" />
+              </label>
+              <label className={labelClass}>
+                {isAustralia ? "Suburb / city" : "City"}
+                <input className={fieldClass} value={shipping.city} onChange={(e) => changeField("city", e.target.value)} required placeholder="City" />
+              </label>
+              <label className={labelClass}>
+                {isAustralia ? "State / territory" : "State / region"}
                 {isAustralia ? (
-                  <select
-                    required
-                    value={shipping.state}
-                    onChange={(e) =>
-                      setShipping({ ...shipping, state: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-ozzy-ink focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                  >
+                  <select className={fieldClass} value={shipping.state} onChange={(e) => changeField("state", e.target.value)} required>
                     {AUSTRALIAN_STATES.map((st) => (
-                      <option key={st.code} value={st.code}>
-                        {st.label}
-                      </option>
+                      <option key={st.code} value={st.code}>{st.label}</option>
                     ))}
                   </select>
                 ) : (
-                  <input
-                    type="text"
-                    required
-                    autoComplete="address-level1"
-                    placeholder="State, Province, or Region"
-                    value={shipping.state}
-                    onChange={(e) =>
-                      setShipping({ ...shipping, state: e.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                  />
+                  <input className={fieldClass} value={shipping.state} onChange={(e) => changeField("state", e.target.value)} required placeholder="State or region" />
                 )}
-              </div>
-
-              <div className="sm:col-span-2 sm:max-w-[240px]">
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Postcode *
-                </label>
-                <input
-                  type="text"
-                  required
-                  autoComplete="postal-code"
-                  placeholder={isAustralia ? "2000" : "Postal Code"}
-                  value={shipping.postalCode}
-                  onChange={(e) =>
-                    setShipping({ ...shipping, postalCode: e.target.value })
-                  }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Review Items */}
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs">
-            <h2 className="text-base font-bold text-ozzy-ink mb-4 flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-ozzy-primary text-xs font-bold text-white">
-                2
-              </span>
-              Review Your Items ({activeItems.reduce((s, i) => s + i.quantity, 0)})
-            </h2>
-
-            <div className="divide-y divide-slate-100">
-              {activeItems.map(({ product, quantity }) => (
-                <div key={product.id} className="flex items-center gap-3.5 py-3">
-                  <ProductImage
-                    src={product.image_url}
-                    alt={product.name}
-                    className="h-16 w-16 shrink-0 rounded-xl border border-slate-100"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-ozzy-ink line-clamp-1">
-                      {product.name}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Qty: {quantity} × ${product.price.toFixed(2)}
-                    </p>
-                  </div>
-                  <span className="text-sm font-bold text-ozzy-ink shrink-0">
-                    ${(product.price * quantity).toFixed(2)}
-                  </span>
-                </div>
-              ))}
+              </label>
+              <label className={labelClass}>
+                Postcode
+                <input className={fieldClass} value={shipping.postalCode} onChange={(e) => changeField("postalCode", e.target.value)} required placeholder="Postcode" />
+              </label>
             </div>
           </section>
         </div>
 
-        {/* Right: Order Summary */}
-        <div className="lg:col-span-4">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sticky top-[132px]">
-            <h2 className="text-base font-bold text-ozzy-ink mb-4">
-              Order Summary
-            </h2>
-
-            <div className="space-y-2.5 text-sm text-slate-600">
-              <div className="flex justify-between">
-                <span>Items Subtotal</span>
-                <span className="font-medium text-ozzy-ink">
-                  ${subtotal.toFixed(2)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Delivery</span>
-                <span
-                  className={
-                    shippingCost === 0
-                      ? "text-ozzy-primary font-semibold"
-                      : "font-medium text-ozzy-ink"
-                  }
-                >
-                  {shippingCost === 0 ? "FREE" : `$${shippingCost.toFixed(2)}`}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Estimated GST &amp; Tax</span>
-                <span className="font-medium text-ozzy-ink">
-                  ${tax.toFixed(2)}
-                </span>
-              </div>
-              <hr className="my-3 border-slate-100" />
-              <div className="flex justify-between text-lg font-extrabold text-ozzy-ink">
-                <span>Total</span>
-                <span>${total.toFixed(2)}</span>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-ozzy-primary py-3.5 px-4 text-sm font-semibold text-white shadow-sm hover:bg-ozzy-primary-hover transition-colors disabled:opacity-60"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" /> Processing
-                  Order...
-                </>
-              ) : (
-                <>
-                  <CreditCard className="h-4 w-4" /> Place Order &amp; Pay
-                  Securely
-                </>
-              )}
-            </button>
-
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-500 border border-slate-100">
-              <ShieldCheck className="h-4 w-4 text-ozzy-primary shrink-0 mt-0.5" />
-              <span>
-                Your order is saved securely and processed via Stripe Checkout.
-                Card details are never stored on our servers.
-              </span>
-            </div>
-          </div>
-        </div>
+        <OrderSummary quote={quote} live={true}>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-ozzy-primary px-4 py-3 text-sm font-semibold text-white hover:bg-ozzy-primary-hover disabled:opacity-60"
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" /> Preparing payment…
+              </>
+            ) : (
+              <>
+                Continue to payment <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </>
+            )}
+          </button>
+          <p className="mt-4 flex items-center justify-center gap-2 text-xs text-slate-500">
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Card details handled by Stripe
+          </p>
+        </OrderSummary>
       </form>
+    </div>
+  );
+}
+
+function LoadingCheckout() {
+  return (
+    <div className="mx-auto max-w-[1240px] px-4 py-16 text-center">
+      <Loader2 className="mx-auto h-8 w-8 animate-spin text-ozzy-primary" aria-label="Loading checkout" />
     </div>
   );
 }
 
 export default function CheckoutPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-[1160px] px-4 py-16 flex justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-ozzy-primary" />
-        </div>
-      }
-    >
+    <Suspense fallback={<LoadingCheckout />}>
       <CheckoutContent />
     </Suspense>
   );

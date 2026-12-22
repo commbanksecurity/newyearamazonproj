@@ -2,6 +2,12 @@ import { generateCatalog } from "@/lib/catalog";
 import { getSupabaseClient } from "@/lib/supabase";
 import { PaginatedProducts, Product, ProductQueryParams } from "@/types";
 
+// Published stores must use the database catalogue, never generated products.
+function databaseCatalogueOnly() {
+  return process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production" ||
+    process.env.OZZY_VERIFIED_CATALOGUE_ONLY === "true";
+}
+
 function normalizeRow(row: Record<string, unknown>): Product {
   return {
     id: String(row.id),
@@ -14,12 +20,12 @@ function normalizeRow(row: Record<string, unknown>): Product {
     price: Number(row.price),
     original_price: row.original_price != null ? Number(row.original_price) : null,
     discount_percent: Number(row.discount_percent ?? 0),
-    rating: Number(row.rating ?? 4.5),
+    rating: Number(row.rating ?? 0),
     review_count: Number(row.review_count ?? 0),
-    bought_past_month: String(row.bought_past_month ?? "100+ bought in past month"),
+    bought_past_month: String(row.bought_past_month ?? ""),
     is_deal: Boolean(row.is_deal),
     is_best_seller: Boolean(row.is_best_seller),
-    is_prime: Boolean(row.is_prime ?? true),
+    is_prime: Boolean(row.is_prime ?? false),
     image_url: String(row.image_url),
     images: Array.isArray(row.images) ? (row.images as string[]) : [String(row.image_url)],
     description: String(row.description ?? ""),
@@ -28,7 +34,7 @@ function normalizeRow(row: Record<string, unknown>): Product {
       row.specs && typeof row.specs === "object" && !Array.isArray(row.specs)
         ? (row.specs as Record<string, string>)
         : {},
-    stock: Number(row.stock ?? 25),
+    stock: Number(row.stock ?? 0),
   };
 }
 
@@ -144,6 +150,9 @@ export async function queryProducts(
   if (supabase) {
     try {
       let q = supabase.from("products").select("*", { count: "exact" });
+      if (databaseCatalogueOnly()) {
+        q = q.gt("stock", 0).gt("price", 0);
+      }
 
       if (params.category && params.category !== "all") {
         q = q.eq("category_slug", params.category);
@@ -204,7 +213,7 @@ export async function queryProducts(
       const to = from + limit - 1;
       const { data, count, error } = await q.range(from, to);
 
-      if (!error && data && (count ?? 0) > 0) {
+      if (!error && data && ((count ?? 0) > 0 || databaseCatalogueOnly())) {
         const products = data.map((r) => normalizeRow(r as Record<string, unknown>));
         const total = count ?? products.length;
         const brandSet = new Set(products.map((p) => p.brand));
@@ -222,11 +231,23 @@ export async function queryProducts(
     }
   }
 
+  if (databaseCatalogueOnly()) {
+    return { products: [], total: 0, page, limit, totalPages: 1, brands: [] };
+  }
   return queryLocalCatalog(params);
 }
 
 export async function getProductById(id: string): Promise<Product | null> {
   const supabase = getSupabaseClient();
+  if (databaseCatalogueOnly()) {
+    if (!supabase || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) return null;
+    for (const field of ["id", "slug"]) {
+      const { data, error } = await supabase.from("products").select("*")
+        .eq(field, id).gt("price", 0).gt("stock", 0).limit(1).maybeSingle();
+      if (!error && data) return normalizeRow(data as Record<string, unknown>);
+    }
+    return null;
+  }
   if (supabase) {
     try {
       const { data, error } = await supabase
