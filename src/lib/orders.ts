@@ -21,7 +21,7 @@ export interface SafeLiveOrder {
 
 export function validLiveOrderLookup(orderNumber: unknown, email: unknown): boolean {
   return typeof orderNumber === "string" &&
-    /^OZY-[A-F0-9]{32}$/i.test(orderNumber.trim()) &&
+    /^NEW-[A-F0-9]{32}$/i.test(orderNumber.trim()) &&
     typeof email === "string" && email.trim().length <= 250 &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
