@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { HolidayWelcomePopup } from "@/components/HolidayWelcomePopup";
+import { StorefrontFrame } from "@/components/StorefrontFrame";
+import "./checkout-appearance.css";
 
 export const metadata: Metadata = {
   title: "Ozzy Buys — Australia's Modern Online Marketplace",
@@ -20,10 +19,7 @@ export default function RootLayout({
     <html lang="en-AU">
       <body className="min-h-screen flex flex-col bg-ozzy-canvas text-ozzy-ink antialiased selection:bg-emerald-100 selection:text-ozzy-primary">
         <CartProvider>
-          <HolidayWelcomePopup />
-          <Header />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <StorefrontFrame>{children}</StorefrontFrame>
         </CartProvider>
       </body>
     </html>
