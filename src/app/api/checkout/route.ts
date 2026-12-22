@@ -21,6 +21,7 @@ export async function POST(request: NextRequest) {
     }
     // Read existing USD prices only. Never create production orders in sandbox.
     let subtotal = 0;
+    const quotedItems: { id: string; name: string; image: string; quantity: number; unitMinor: number }[] = [];
     for (const item of items) {
       if (typeof item?.productId !== "string" || item.productId.length > 128 ||
           !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
@@ -32,6 +33,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Item unavailable." }, { status: 400 });
       }
       subtotal += unit * item.quantity;
+      quotedItems.push({ id: product.id, name: product.name, image: product.image_url,
+        quantity: item.quantity, unitMinor: unit });
     }
     // Existing checkout calculation, for test simulation only.
     const delivery = subtotal >= 10000 ? 0 : 599;
@@ -70,6 +73,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       clientSecret: session.client_secret, publishableKey, sessionId: session.id,
       token, usdMinor, audMinor, rate, date,
+      subtotalMinor: subtotal, deliveryMinor: delivery, taxMinor: simulatedTax, items: quotedItems,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Could not start sandbox checkout. Please try again." }, { status: 503 });
