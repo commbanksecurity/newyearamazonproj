@@ -1,0 +1,215 @@
+[
+  {
+    "name": "Electronics",
+    "slug": "electronics",
+    "tagline": "Headphones, speakers, cameras & smart gear",
+    "image": "https://m.media-amazon.com/images/I/51BXyAlNmMS._AC_SL1500_.jpg",
+    "subcategories": [
+      "Camera & Photo",
+      "Television & Video",
+      "Headphones, Earbuds & Accessories",
+      "Portable Audio & Video",
+      "Accessories & Supplies",
+      "Home Audio",
+      "Car & Vehicle Electronics",
+      "Wearable Technology"
+    ]
+  },
+  {
+    "name": "Computers & Accessories",
+    "slug": "computers",
+    "tagline": "Laptops, keyboards, monitors & fast storage",
+    "image": "https://m.media-amazon.com/images/I/81B6c-4THsL._AC_SL1500_.jpg",
+    "subcategories": [
+      "Computers & Accessories"
+    ]
+  },
+  {
+    "name": "Home & Kitchen",
+    "slug": "home-kitchen",
+    "tagline": "Appliances, cookware, coffee & everyday essentials",
+    "image": "https://m.media-amazon.com/images/I/71qn4zsQiNL._AC_SL1500_.jpg",
+    "subcategories": [
+      "Kitchen & Dining",
+      "Home Décor Products",
+      "Bedding",
+      "Furniture",
+      "Bath",
+      "Storage & Organization",
+      "Wall Art",
+      "Event & Party Supplies"
+    ]
+  },
+  {
+    "name": "Beauty & Personal Care",
+    "slug": "beauty",
+    "tagline": "Skincare serums, hair tools & luxury fragrances",
+    "image": "https://m.media-amazon.com/images/I/718bqcey2NL._SL1500_.jpg",
+    "subcategories": [
+      "Hair Care",
+      "Skin Care",
+      "Makeup",
+      "Tools & Accessories",
+      "Foot, Hand & Nail Care",
+      "Personal Care",
+      "Shave & Hair Removal",
+      "Fragrance"
+    ]
+  },
+  {
+    "name": "Clothing & Accessories",
+    "slug": "clothing",
+    "tagline": "Footwear, watches, bags & everyday apparel",
+    "image": "https://m.media-amazon.com/images/I/61pSZEnJFEL._AC_UL1500_.jpg",
+    "subcategories": [
+      "Women",
+      "Men",
+      "Girls",
+      "Novelty & More",
+      "Baby",
+      "Sport Specific Clothing",
+      "Boys",
+      "Luggage & Travel Gear"
+    ]
+  },
+  {
+    "name": "Sports & Outdoors",
+    "slug": "sports",
+    "tagline": "Fitness gear, camping equipment & outdoor essentials",
+    "image": "https://m.media-amazon.com/images/I/712-hw+PXHL._AC_SL1500_.jpg",
+    "subcategories": [
+      "Sports",
+      "Fan Shop",
+      "Hunting & Fishing",
+      "Outdoor Recreation",
+      "Exercise & Fitness",
+      "Sports & Outdoor Recreation Accessories",
+      "Clothing",
+      "Sports & Outdoors"
+    ]
+  },
+  {
+    "name": "Lighting",
+    "slug": "lighting",
+    "tagline": "Desk lamps, smart LED bulbs & home lighting",
+    "image": "https://m.media-amazon.com/images/I/71+sUrlRG+L._AC_SL1500_.jpg",
+    "subcategories": [
+      "Lighting & Ceiling Fans",
+      "Light Bulbs",
+      "Safety & Security",
+      "Electrical",
+      "Power & Hand Tools",
+      "Building Supplies",
+      "Lighting Assemblies & Accessories",
+      "Storage & Home Organization"
+    ]
+  },
+  {
+    "name": "Health & Household",
+    "slug": "health",
+    "tagline": "Wellness, vitamins, dental & household care",
+    "image": "https://m.media-amazon.com/images/I/71pU3QT5eFL._AC_SL1500_.jpg",
+    "subcategories": [
+      "Household Supplies",
+      "Vitamins, Minerals & Supplements",
+      "Health Care",
+      "Vision",
+      "Medical Supplies & Equipment",
+      "Diet & Sports Nutrition",
+      "Stationery & Gift Wrapping Supplies",
+      "Oral Care"
+    ]
+  },
+  {
+    "name": "Home Improvement",
+    "slug": "home-improvement",
+    "tagline": "Power tools, smart hardware & fixtures",
+    "image": "https://m.media-amazon.com/images/I/710N2zlxbWL._SL1500_.jpg",
+    "subcategories": [
+      "Power & Hand Tools",
+      "Hardware",
+      "Kitchen & Bath Fixtures",
+      "Safety & Security",
+      "Electrical",
+      "Building Supplies",
+      "Paint, Wall Treatments & Supplies",
+      "Power Tool Parts & Accessories"
+    ]
+  },
+  {
+    "name": "Garden & Patio",
+    "slug": "garden",
+    "tagline": "Outdoor furniture, BBQ grills & gardening",
+    "image": "https://m.media-amazon.com/images/I/71HZuIMtHDS._AC_SL1476_.jpg",
+    "subcategories": [
+      "Outdoor Décor",
+      "Gardening & Lawn Care",
+      "Patio Furniture & Accessories",
+      "Outdoor Power Tools",
+      "Grills & Outdoor Cooking",
+      "Outdoor Heating & Cooling",
+      "Pools, Hot Tubs & Supplies",
+      "Generators & Portable Power"
+    ]
+  },
+  {
+    "name": "Toys & Games",
+    "slug": "toys",
+    "tagline": "Building sets, board games, STEM & plush",
+    "image": "https://m.media-amazon.com/images/I/81+p+W442uL._AC_SL1500_.jpg",
+    "subcategories": [
+      "Preschool",
+      "Games & Accessories",
+      "Party Supplies",
+      "Remote & App Controlled Vehicles & Parts",
+      "Toy Figures & Playsets",
+      "Stuffed Animals & Plush Toys",
+      "Dress Up & Pretend Play",
+      "Puzzles"
+    ]
+  },
+  {
+    "name": "Baby",
+    "slug": "baby",
+    "tagline": "Strollers, monitors, nursery & feeding",
+    "image": "https://m.media-amazon.com/images/I/81o50ZaLk9L._SL1500_.jpg",
+    "subcategories": [
+      "Nursery",
+      "Feeding",
+      "Diapering",
+      "Baby Care",
+      "Gifts",
+      "Safety",
+      "Car Seats & Accessories",
+      "Activity & Entertainment"
+    ]
+  },
+  {
+    "name": "Pet Supplies",
+    "slug": "pet-supplies",
+    "tagline": "Dog beds, cat trees, feeders & grooming",
+    "image": "https://m.media-amazon.com/images/I/71nJUMmF1aL._AC_SL1500_.jpg",
+    "subcategories": [
+      "Dogs",
+      "Cats",
+      "Fish & Aquatic Pets",
+      "Pet Supplies",
+      "Reptiles & Amphibians",
+      "Small Animals",
+      "Top Dog Supplies",
+      "Birds"
+    ]
+  },
+  {
+    "name": "Office & Stationery",
+    "slug": "office",
+    "tagline": "Desk essentials, chairs, printers & organisers",
+    "image": "https://m.media-amazon.com/images/I/81kuCzcTYuL._AC_SL1500_.jpg",
+    "subcategories": [
+      "Office & School Supplies",
+      "Office Electronics",
+      "Office Furniture & Lighting",
+      "Office & Stationery"
+    ]
+  }
+]

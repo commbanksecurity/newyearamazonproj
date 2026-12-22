@@ -113,7 +113,7 @@ export function HolidayWelcomePopup() {
                 Huge Christmas &amp; New Year Discounts
               </p>
               <p className="mt-0.5 text-[11px] sm:text-xs text-slate-600">
-                Save up to <strong>50% off</strong> across 3,200+ gifts, tech
+                Save up to <strong>50% off</strong> across 3,100+ gifts, tech
                 &amp; home favourites.
               </p>
             </div>

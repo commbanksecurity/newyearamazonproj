@@ -40,9 +40,12 @@ export function ProductImage({
     );
   }
 
-  // Google Shopping studio product images look sharpest uncropped on pure white
+  // Studio e-commerce product images look sharpest uncropped on pure white
   const isStudioProductShot =
-    src.includes("gstatic.com") || src.includes("googleusercontent.com");
+    src.includes("m.media-amazon.com") ||
+    src.includes("ssl-images-amazon.com") ||
+    src.includes("gstatic.com") ||
+    src.includes("googleusercontent.com");
 
   return (
     <div

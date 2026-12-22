@@ -1,8 +1,4 @@
 import { Product } from "@/types";
-import { getImageLookupKey } from "@/lib/imageKey";
-import brandImagesJson from "@/data/brand-images.json";
-
-const BRAND_IMAGE_MAP = brandImagesJson as Record<string, string[]>;
 
 interface SubcategoryBlueprint {
   category: string;
@@ -2036,7 +2032,6 @@ export function generateCatalog(): Product[] {
 
   const rng = createRng(20251221);
   const products: Product[] = [];
-  const imageRotation = new Map<string, number>();
   let globalIndex = 1;
 
   for (const bp of BLUEPRINTS) {
@@ -2096,34 +2091,13 @@ export function generateCatalog(): Product[] {
       const isBestSeller = rating >= 4.6 && reviewCount >= 2200 && rng() < 0.35;
       const isPrime = rng() < 0.88;
 
-      const lookupKey = getImageLookupKey({
-        brand,
-        subcategory: bp.subcategory,
-        specs: { "Style / Edition": variant },
-      });
-      const realPool = BRAND_IMAGE_MAP[lookupKey];
-
-      let imageUrl: string;
-      let images: string[];
-
-      if (realPool && realPool.length > 0) {
-        const rot = imageRotation.get(lookupKey) ?? 0;
-        imageRotation.set(lookupKey, rot + 1);
-        imageUrl = realPool[rot % realPool.length];
-        images = [
-          imageUrl,
-          realPool[(rot + 1) % realPool.length],
-          realPool[(rot + 2) % realPool.length],
-        ].filter((v, idx, arr) => arr.indexOf(v) === idx);
-      } else {
-        const primaryImgIdx = i % bp.images.length;
-        imageUrl = bp.images[primaryImgIdx];
-        images = [
-          imageUrl,
-          bp.images[(primaryImgIdx + 1) % bp.images.length],
-          bp.images[(primaryImgIdx + 2) % bp.images.length],
-        ];
-      }
+      const primaryImgIdx = i % bp.images.length;
+      const imageUrl = bp.images[primaryImgIdx];
+      const images = [
+        imageUrl,
+        bp.images[(primaryImgIdx + 1) % bp.images.length],
+        bp.images[(primaryImgIdx + 2) % bp.images.length],
+      ];
 
       const [minW, maxW] = tpl.weightRange;
       const weightOz = Number((minW + rng() * (maxW - minW)).toFixed(1));

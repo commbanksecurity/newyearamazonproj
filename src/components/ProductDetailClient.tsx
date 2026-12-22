@@ -35,26 +35,28 @@ export function ProductGallery({ product }: { product: Product }) {
         />
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        {gallery.map((img, idx) => (
-          <button
-            key={`${img}-${idx}`}
-            type="button"
-            onClick={() => setSelectedIdx(idx)}
-            className={`overflow-hidden rounded-xl border-2 transition-all ${
-              selectedIdx === idx
-                ? "border-ozzy-primary ring-2 ring-emerald-500/20"
-                : "border-slate-200 hover:border-slate-300"
-            }`}
-          >
-            <ProductImage
-              src={img}
-              alt={`${product.name} view ${idx + 1}`}
-              className="aspect-square w-full"
-            />
-          </button>
-        ))}
-      </div>
+      {gallery.length > 1 && (
+        <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+          {gallery.map((img, idx) => (
+            <button
+              key={`${img}-${idx}`}
+              type="button"
+              onClick={() => setSelectedIdx(idx)}
+              className={`overflow-hidden rounded-xl border-2 bg-white transition-all ${
+                selectedIdx === idx
+                  ? "border-ozzy-primary ring-2 ring-emerald-500/20"
+                  : "border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              <ProductImage
+                src={img}
+                alt={`${product.name} angle ${idx + 1}`}
+                className="aspect-square w-full"
+              />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

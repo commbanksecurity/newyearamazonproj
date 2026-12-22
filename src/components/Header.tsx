@@ -94,7 +94,7 @@ export function Header() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search 3,200+ products, top brands & daily deals..."
+              placeholder="Search 3,100+ real products, top brands & holiday deals..."
               className="w-full bg-transparent px-4 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:outline-none"
             />
 
@@ -246,7 +246,7 @@ export function Header() {
                       onClick={() => setDrawerOpen(false)}
                       className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
                     >
-                      <span>View All 3,200+ Products</span>
+                      <span>View All 3,100+ Products</span>
                       <ChevronRight className="h-4 w-4 text-slate-400" />
                     </Link>
                   </div>
