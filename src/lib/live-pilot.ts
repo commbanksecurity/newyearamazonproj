@@ -131,7 +131,7 @@ export async function createLivePilot(request: NextRequest) {
         name: product.name,
         image: typeof product.image_url === "string" ? product.image_url : "",
         quantity,
-        unitMinor: audUnitMinor,
+        unitMinor: baseUnitMinor,
         audUnitMinor,
       });
     }
@@ -139,7 +139,7 @@ export async function createLivePilot(request: NextRequest) {
     const audShippingMinor = audSubtotalMinor >= 10000 ? 0 : 599;
 
     const audTotalMinor = audSubtotalMinor + audShippingMinor;
-    if (!Number.isSafeInteger(audSubtotalMinor) || audSubtotalMinor > 2147483647 || !Number.isSafeInteger(audTotalMinor) || audTotalMinor < 50 || audTotalMinor > 99999999) {
+    if (!Number.isSafeInteger(baseSubtotalMinor) || baseSubtotalMinor > 2147483647 || !Number.isSafeInteger(audTotalMinor) || audTotalMinor < 50 || audTotalMinor > 99999999) {
       return reply({ error: "Invalid checkout amount." }, 400);
     }
 
@@ -182,7 +182,7 @@ export async function createLivePilot(request: NextRequest) {
           ? quotedItems[0].name
           : `${quotedItems[0].name} (+${quotedItems.length - 1} more)`,
       quantity: totalUnits,
-      usd_unit_minor: audSubtotalMinor,
+      usd_unit_minor: baseSubtotalMinor,
       aud_unit_minor: audSubtotalMinor,
       aud_shipping_minor: audShippingMinor,
       customer_details: {

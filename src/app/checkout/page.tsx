@@ -108,8 +108,8 @@ function CheckoutContent() {
   const discountMinor = Math.max(0, baseSubtotalMinor - subtotalMinor);
   const deliveryMinor = subtotalMinor >= 10000 || subtotalMinor === 0 ? 0 : 599;
   const quote: CheckoutQuote = {
-    items: items.map(({ id, name, image, unitMinor, quantity }) => ({
-      id, name, image, unitMinor, quantity,
+    items: items.map(({ id, name, image, baseUnitMinor, quantity }) => ({
+      id, name, image, unitMinor: baseUnitMinor, quantity,
     })),
     baseSubtotalMinor,
     subtotalMinor,
