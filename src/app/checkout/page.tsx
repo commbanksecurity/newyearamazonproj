@@ -90,7 +90,14 @@ function CheckoutContent() {
     unitMinor: Math.round(product.price * 100), quantity,
   }));
   const subtotalMinor = items.reduce((sum, item) => sum + item.unitMinor * item.quantity, 0);
-  const quote: CheckoutQuote = { items, subtotalMinor, deliveryMinor: 0, taxMinor: 0, usdMinor: subtotalMinor };
+  const deliveryMinor = subtotalMinor >= 10000 || subtotalMinor === 0 ? 0 : 599;
+  const quote: CheckoutQuote = {
+    items,
+    subtotalMinor,
+    deliveryMinor,
+    taxMinor: 0,
+    audMinor: subtotalMinor + deliveryMinor,
+  };
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

@@ -6,8 +6,11 @@ import { Loader2, Package, Search } from "lucide-react";
 import type { SafeLiveOrder } from "@/lib/orders";
 import { ProductImage } from "@/components/ProductImage";
 
-const money = (minor: number, currency: "AUD" | "USD") =>
-  new Intl.NumberFormat("en-AU", { style: "currency", currency, currencyDisplay: "code" }).format(minor / 100);
+const money = (minor: number) =>
+  `$${(minor / 100).toLocaleString("en-AU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 const field = "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:border-ozzy-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/15";
 
@@ -106,7 +109,7 @@ export default function OrdersPage() {
                     <p className="uppercase font-bold tracking-wider text-[10px] text-slate-400">
                       {order.status === "PAID" ? "Total Paid" : "Order Total"}
                     </p>
-                    <p className="text-ozzy-ink font-bold mt-0.5">{money(order.paidMinor ?? order.totalMinor, "AUD")}</p>
+                    <p className="text-ozzy-ink font-bold mt-0.5">{money(order.paidMinor ?? order.totalMinor)} AUD</p>
                   </div>
                 </div>
                 <div className="max-w-full text-right">
@@ -125,7 +128,7 @@ export default function OrdersPage() {
                       <Link href={`/products/${encodeURIComponent(item.id)}`} className="text-sm font-semibold text-ozzy-ink hover:text-ozzy-primary">
                         {item.name}
                       </Link>
-                      <p className="text-xs text-slate-500 mt-0.5">Qty: {item.quantity} × {money(item.unitMinor, "USD")}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">Qty: {item.quantity} × {money(item.unitMinor)}</p>
                     </div>
                     <Link href={`/products/${encodeURIComponent(item.id)}`}
                       className="hidden sm:inline-block rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-ozzy-ink hover:border-ozzy-primary hover:text-ozzy-primary shrink-0">

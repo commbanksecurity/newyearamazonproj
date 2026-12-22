@@ -18,7 +18,7 @@ export interface CheckoutQuote {
   subtotalMinor: number;
   deliveryMinor: number;
   taxMinor: number;
-  usdMinor: number;
+  audMinor: number;
 }
 export interface LiveCheckoutSession extends CheckoutQuote {
   orderNumber: string;
@@ -29,16 +29,13 @@ export interface LiveCheckoutSession extends CheckoutQuote {
   audMinor: number;
   mode: "live";
   audShippingMinor?: number;
-  rate: number;
-  date: string;
 }
 
-const usd = (amount: number) => new Intl.NumberFormat("en-AU", {
-  style: "currency", currency: "USD", currencyDisplay: "code",
-}).format(amount / 100);
-const aud = (amount: number) => new Intl.NumberFormat("en-AU", {
-  style: "currency", currency: "AUD", currencyDisplay: "code",
-}).format(amount / 100);
+const aud = (amount: number) =>
+  `$${(amount / 100).toLocaleString("en-AU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 export function CheckoutHeading({ step }: { step: "details" | "payment" | "complete" }) {
   const steps = ["Details", "Payment", "Confirmation"];
@@ -87,22 +84,31 @@ export function OrderSummary({ quote, session, children }: {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-5 text-ozzy-ink break-words">{item.name}</p>
               <p className="mt-1 text-xs text-slate-500">Qty {item.quantity}</p>
-              <p className="mt-1 text-sm font-semibold">{usd(item.unitMinor * item.quantity)}</p>
+              <p className="mt-1 text-sm font-semibold">{aud(item.unitMinor * item.quantity)}</p>
             </div>
           </div>
         ))}
       </div>
       <dl className="space-y-3 border-t border-slate-200 pt-4 text-sm text-slate-600">
-        <div className="flex justify-between gap-3"><dt>Items subtotal</dt><dd className="font-medium text-ozzy-ink">{usd(quote.subtotalMinor)}</dd></div>
-        <div className="flex justify-between gap-3"><dt>Delivery</dt><dd className="font-medium text-ozzy-ink">{session?.audShippingMinor !== undefined ? aud(session.audShippingMinor) : "Shown before payment"}</dd></div>
-      </dl>
-      {session ? (
-        <div className="mt-4 rounded-lg bg-ozzy-primary-soft p-4">
-          <p className="text-xs font-semibold text-ozzy-primary">Total payable (AUD)</p>
-          <p className="mt-1 text-2xl font-extrabold tracking-tight text-ozzy-primary">{aud(session.audMinor)}</p>
-          <p className="mt-2 text-xs leading-5 text-slate-600">1 USD = {session.rate} AUD · {session.date}</p>
+        <div className="flex justify-between gap-3"><dt>Items subtotal</dt><dd className="font-medium text-ozzy-ink">{aud(quote.subtotalMinor)}</dd></div>
+        <div className="flex justify-between gap-3">
+          <dt>Delivery</dt>
+          <dd className="font-medium text-ozzy-ink">
+            {(session?.audShippingMinor ?? quote.deliveryMinor) === 0
+              ? "FREE"
+              : aud(session?.audShippingMinor ?? quote.deliveryMinor)}
+          </dd>
         </div>
-      ) : <p className="mt-4 text-xs leading-5 text-slate-500">The final AUD amount will be shown before payment.</p>}
+      </dl>
+      <div className="mt-4 rounded-lg bg-ozzy-primary-soft p-4">
+        <p className="text-xs font-semibold text-ozzy-primary">Total payable (AUD)</p>
+        <p className="mt-1 text-2xl font-extrabold tracking-tight text-ozzy-primary">
+          {aud(session ? session.audMinor : quote.audMinor)}
+        </p>
+        <p className="mt-2 text-xs leading-5 text-slate-600">
+          All prices are in Australian dollars (AUD). Free delivery over $100 all over Australia.
+        </p>
+      </div>
       {children}
     </aside>
   );

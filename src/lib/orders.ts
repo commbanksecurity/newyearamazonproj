@@ -12,7 +12,7 @@ export interface SafeLiveOrder {
   orderNumber: string;
   status: "RESERVED" | "PAID" | "EXPIRED";
   items: LiveOrderItem[];
-  itemCurrency: "USD";
+  itemCurrency: "AUD";
   totalMinor: number;
   currency: "AUD";
   paidMinor: number | null;
@@ -30,12 +30,16 @@ function safeItems(value: unknown): LiveOrderItem[] {
   if (!Array.isArray(value)) return [];
   const result: LiveOrderItem[] = [];
   for (const item of value) {
+    const minor =
+      Number.isSafeInteger(item?.audUnitMinor) && item.audUnitMinor > 0
+        ? item.audUnitMinor
+        : item?.unitMinor;
     if (
       typeof item?.id === "string" &&
       typeof item.name === "string" &&
       typeof item.image === "string" &&
       Number.isSafeInteger(item.quantity) && item.quantity > 0 &&
-      Number.isSafeInteger(item.unitMinor) && item.unitMinor > 0
+      Number.isSafeInteger(minor) && minor > 0
     ) {
       // Whitelist keys instead of returning JSONB verbatim.
       result.push({
@@ -43,7 +47,7 @@ function safeItems(value: unknown): LiveOrderItem[] {
         name: item.name,
         image: item.image,
         quantity: item.quantity,
-        unitMinor: item.unitMinor,
+        unitMinor: minor,
       });
     }
   }
@@ -74,7 +78,7 @@ export async function findLiveOrder(orderNumber: string, email: string): Promise
     orderNumber: order.order_number,
     status: order.status,
     items: safeItems(order.items),
-    itemCurrency: "USD",
+    itemCurrency: "AUD",
     totalMinor: order.aud_unit_minor + order.aud_shipping_minor,
     currency: "AUD",
     paidMinor: order.status === "PAID" ? order.paid_minor : null,
