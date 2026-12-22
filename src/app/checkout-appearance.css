@@ -291,3 +291,43 @@
     scroll-behavior: auto;
   }
 }
+
+/* Payment-stage refinement only.
+   Match the existing Stripe mount wrapper and order summary, never iframe contents.
+   A plain address form and the verified receipt do not match these selectors. */
+.ozzy-checkout-main > div:has(> div.grid > section > div[aria-live="polite"]) {
+  max-width: 1120px;
+}
+.ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) {
+  align-items: start;
+  gap: 18px;
+}
+.ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) > section {
+  min-width: 0;
+  padding: 16px;
+}
+/* The last div is the existing Stripe mount. Do not modify the iframe or its height. */
+.ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) > section > div:last-child:not([hidden]) {
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+  margin-inline: auto;
+}
+/* Keep the two cards top-aligned even when the browser scrolls into the frame. */
+.ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) > div:has(> aside) {
+  position: static;
+  top: auto;
+  align-self: start;
+  margin-top: 0;
+}
+@media (min-width: 1024px) {
+  .ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    column-gap: 22px;
+  }
+}
+@media (max-width: 639px) {
+  .ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) > section {
+    padding: 12px;
+  }
+}
