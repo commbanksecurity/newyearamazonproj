@@ -35,7 +35,6 @@
 .ozzy-checkout-main > div:has(> :is(form, div.grid, div[role="status"])) {
   max-width: 1200px;
 }
-/* Compact progress indicator, shared by all checkout stages. */
 .ozzy-checkout-main > div > div:has(> ol[aria-label="Checkout progress"]) {
   margin-bottom: 18px;
 }
@@ -58,7 +57,6 @@
 .ozzy-checkout-main > div > a {
   margin-bottom: 12px;
 }
-/* Contact and delivery: one card, grouped sections, logical tab order. */
 .ozzy-checkout-main form:has(input[type="email"]) {
   gap: 20px;
   align-items: start;
@@ -144,7 +142,6 @@
 .ozzy-checkout-main aside[aria-label="Order summary"] button + p {
   margin-top: 10px;
 }
-/* The Stripe-owned iframe stays unchanged: only style its parent. */
 .ozzy-checkout-main > div > div.grid:has(> section) {
   gap: 20px;
 }
@@ -156,8 +153,6 @@
   box-shadow: 0 3px 12px rgb(15 81 50 / 4%);
   min-width: 0;
 }
-/* A confirmed order already comes from the protected status API.
-   This styles ONLY the existing verified receipt. */
 .ozzy-checkout-main > div > div[role="status"] {
   max-width: 760px;
   border: 1px solid #dce5df;
@@ -212,7 +207,6 @@
   text-decoration: underline;
 }
 @media (min-width: 640px) {
-  /* Six delivery fields occupy three rows instead of five. */
   .ozzy-checkout-main form:has(input[type="email"]) section:nth-of-type(2) > div.grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   }
@@ -242,7 +236,6 @@
   }
 }
 @media (max-width: 1023px) {
-  /* Card entry comes before the summary on smaller screens. */
   .ozzy-checkout-main > div > div.grid:has(> section) > section {
     order: 0;
   }
@@ -279,7 +272,7 @@
     padding: 15px;
   }
   .ozzy-checkout-main form:has(input[type="email"]) :is(input, select) {
-    font-size: 16px; /* avoid mobile browser zoom */
+    font-size: 16px;
     min-height: 44px;
   }
   .ozzy-checkout-footer > div {
@@ -289,5 +282,43 @@
 @media (prefers-reduced-motion: reduce) {
   .ozzy-checkout-main * {
     scroll-behavior: auto;
+  }
+}
+.ozzy-checkout-main > div:has(> div.grid > section > div[aria-live="polite"]) {
+  max-width: 1120px;
+}
+.ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) {
+  align-items: start;
+  gap: 24px;
+}
+.ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) > section {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  min-width: 0;
+}
+.ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) > section > div:first-child {
+  display: none;
+}
+.ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) > section > div:last-child:not([hidden]) {
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid #dce5df;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 3px 12px rgb(15 81 50 / 4%);
+}
+.ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) > div:has(> aside) {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  margin-top: 0;
+}
+@media (min-width: 1024px) {
+  .ozzy-checkout-main > div > div.grid:has(> section > div[aria-live="polite"]) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    column-gap: 24px;
   }
 }
