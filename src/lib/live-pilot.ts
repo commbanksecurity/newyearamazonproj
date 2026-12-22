@@ -27,7 +27,8 @@ function tokenHash(token: string) {
 }
 
 async function getAudRate() {
-  const res = await fetch("https://api.frankfurter.dev/v2/rates?base=USD&quotes=AUD", {
+  const rateUrl = "https://api.frankfurter.dev/v2/rates?base=USD&quotes=AUD";
+  const res = await fetch(rateUrl, {
     cache: "no-store",
     signal: AbortSignal.timeout(8000),
   });
@@ -88,8 +89,6 @@ export async function createLivePilot(request: NextRequest) {
       return reply({ error: "Enter valid contact and delivery details." }, 400);
     }
 
-    // Merge repeated product IDs so a cart cannot evade stock validation.
-    // Stripe can accept up to 100 payment-mode line items including delivery.
     const quantities = new Map<string, number>();
     for (const item of items) {
       if (
@@ -110,8 +109,14 @@ export async function createLivePilot(request: NextRequest) {
     let usdSubtotalMinor = 0;
     let audSubtotalMinor = 0;
 
-    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
-    const quotedItems: { id: string; name: string; image: string; quantity: number; unitMinor: number }[] = [];
+    const quotedItems: {
+      id: string;
+      name: string;
+      image: string;
+      quantity: number;
+      unitMinor: number;
+      audUnitMinor: number;
+    }[] = [];
 
     const { data: products, error: productError } = await admin
       .from("products")
@@ -144,40 +149,17 @@ export async function createLivePilot(request: NextRequest) {
       usdSubtotalMinor += usdUnitMinor * quantity;
       audSubtotalMinor += audUnitMinor * quantity;
 
-      lineItems.push({
-        price_data: {
-          currency: "aud",
-          product_data: {
-            name: product.name,
-            ...(typeof product.image_url === "string" && product.image_url.startsWith("https://") ? { images: [product.image_url] } : {}),
-          },
-          unit_amount: audUnitMinor,
-        },
-        quantity,
-      });
-
       quotedItems.push({
         id: String(product.id),
         name: product.name,
         image: typeof product.image_url === "string" ? product.image_url : "",
         quantity,
         unitMinor: usdUnitMinor,
+        audUnitMinor,
       });
     }
-
     const usdDeliveryMinor = usdSubtotalMinor >= 10000 ? 0 : 599;
     const audShippingMinor = usdDeliveryMinor === 0 ? 0 : Math.round(usdDeliveryMinor * rate);
-
-    if (audShippingMinor > 0) {
-      lineItems.push({
-        price_data: {
-          currency: "aud",
-          product_data: { name: "Standard Delivery" },
-          unit_amount: audShippingMinor,
-        },
-        quantity: 1,
-      });
-    }
 
     const audTotalMinor = audSubtotalMinor + audShippingMinor;
     if (!Number.isSafeInteger(usdSubtotalMinor) || usdSubtotalMinor > 2147483647 || !Number.isSafeInteger(audTotalMinor) || audTotalMinor < 50 || audTotalMinor > 99999999) {
@@ -185,7 +167,8 @@ export async function createLivePilot(request: NextRequest) {
     }
 
     orderId = randomUUID();
-    const orderNumber = "NEW-" + orderId.replace(/-/g, "").toUpperCase();
+    const orderNumber = "STR-" + orderId.replace(/-/g, "").toUpperCase().slice(0, 10);
+    const totalUnits = quotedItems.reduce((sum, i) => sum + i.quantity, 0);
     const token = randomBytes(32).toString("hex");
     const address = {
       line1: shipping.addressLine1.trim(),
@@ -195,6 +178,19 @@ export async function createLivePilot(request: NextRequest) {
       postal_code: shipping.postalCode.trim(),
       country: shipping.country,
     };
+
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+      {
+        price_data: {
+          currency: "aud",
+          product_data: {
+            name: `Online Order ${orderNumber} (${totalUnits} ${totalUnits === 1 ? "item" : "items"})`,
+          },
+          unit_amount: audTotalMinor,
+        },
+        quantity: 1,
+      },
+    ];
 
     const { error: insertError } = await admin.from("ozzy_live_orders").insert({
       id: orderId,
@@ -208,7 +204,7 @@ export async function createLivePilot(request: NextRequest) {
         quotedItems.length === 1
           ? quotedItems[0].name
           : `${quotedItems[0].name} (+${quotedItems.length - 1} more)`,
-      quantity: quotedItems.reduce((sum, i) => sum + i.quantity, 0),
+      quantity: totalUnits,
       usd_unit_minor: usdSubtotalMinor,
       aud_unit_minor: audSubtotalMinor,
       aud_shipping_minor: audShippingMinor,
@@ -273,8 +269,6 @@ export async function createLivePilot(request: NextRequest) {
       throw new Error("Invalid live session");
     }
 
-    // This transaction checks every current product and decrements stock
-    // atomically. Only expose the Stripe secret after a successful reservation.
     const { data: reserved, error: reserveError } = await admin.rpc("ozzy_reserve_order", {
       p_id: orderId,
       p_session: session.id,
@@ -302,9 +296,6 @@ export async function createLivePilot(request: NextRequest) {
       items: quotedItems,
     });
   } catch (error) {
-    // Never release a stock reservation merely because a request timed out.
-    // The session secret was not returned; expire the actual Stripe session
-    // and let the idempotent expiry RPC (or signed webhook retry) release it.
     if (orderId && createdSessionId) {
       try {
         let expired: Stripe.Checkout.Session;
@@ -326,7 +317,6 @@ export async function createLivePilot(request: NextRequest) {
         console.error("Checkout expiry requires reconciliation", orderId);
       }
     } else if (orderId && orderInserted) {
-      // No session secret was issued and no inventory was reserved.
       const { error: closeError } = await admin.from("ozzy_live_orders")
         .update({ status: "EXPIRED" })
         .eq("id", orderId).eq("status", "RESERVED").eq("stock_reserved", false)
@@ -340,7 +330,6 @@ export async function createLivePilot(request: NextRequest) {
     return reply({ error: "Unable to prepare checkout. Please try again." }, 503);
   }
 }
-
 export async function livePilotStatus(request: NextRequest) {
   const admin = getSupabaseAdmin();
   if (!liveStripe() || !admin) return reply({ error: "Unavailable" }, 503);
@@ -466,7 +455,6 @@ export async function livePilotWebhook(request: NextRequest) {
       p_paid_at: new Date(event.created * 1000).toISOString(),
     });
     if (paymentError || paid !== true) return reply({ error: "Retry later" }, 503);
-    // Separate delivery from the already-committed order transaction.
     const confirmation = await deliverPaidOrderEmail(stripe, admin, orderId);
     return confirmation === "retry"
       ? reply({ error: "Retry confirmation delivery" }, 503)
@@ -476,8 +464,6 @@ export async function livePilotWebhook(request: NextRequest) {
   }
 }
 
-// Called when the customer leaves a failed payment form. The per-checkout
-// receipt token authorizes this order only; it is not a storefront access gate.
 export async function livePilotCancel(request: NextRequest) {
   const stripe = liveStripe();
   const admin = getSupabaseAdmin();
