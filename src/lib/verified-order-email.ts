@@ -63,6 +63,7 @@ export function verifyOrderEmailData(
       summaryLine.quantity !== 1 || summaryLine.price.unit_amount !== order.paid_minor ||
       summaryLine.amount_total !== order.paid_minor || summaryLine.amount_discount !== 0 ||
       summaryLine.amount_tax !== 0 || summaryLine.amount_subtotal !== order.paid_minor) fail();
+
   const output: OrderEmailItem[] = [];
   let subtotal = 0;
   for (const item of order.items) {
