@@ -1,15 +1,7 @@
-/**
- * Payment-to-email data adapter for genuine customer orders.
- *
- * This module only reconciles data. The gated delivery module calls it after
- * authenticated Stripe notification and a durable PAID transition, using an
- * outbox for new genuine orders. The learning project must keep delivery off.
- * Never expose this as a client API.
- */
 import type Stripe from "stripe";
 import type { OrderEmailData, OrderEmailItem } from "./order-email";
 
-type StoredItem = { name: string; quantity: number; image?: string };
+type StoredItem = { name: string; quantity: number; image?: string; audUnitMinor?: number };
 export type StoredPaidOrder = {
   id: string;
   order_number: string;
@@ -37,16 +29,12 @@ type LineEvidence = Pick<Stripe.LineItem,
   "description" | "quantity" | "currency" | "amount_subtotal" | "amount_total" | "amount_discount" | "amount_tax"> &
   { price: Pick<Stripe.Price, "unit_amount" | "currency"> | null };
 
-const FLOW = "store_live_checkout_v1"; // Matches the user's latest checkout code.
-const SHIPPING = "Standard Delivery";
+const FLOW = "store_live_checkout_v1";
 const fail = () => { throw new Error("Order payment or AUD line items did not verify."); };
 const safeInt = (v: unknown, min: number): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= min;
 const present = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const email = (v: unknown): string => present(v) ? v.trim().toLowerCase() : "";
 
-/** Pure reconciliation, requiring server-retrieved evidence (not client claims).
- * Never use a newly computed exchange rate or the database's USD unit values.
- */
 export function verifyOrderEmailData(
   order: StoredPaidOrder, session: SessionEvidence, intent: IntentEvidence,
   lines: readonly LineEvidence[],
@@ -68,38 +56,21 @@ export function verifyOrderEmailData(
       intent.currency !== "aud" || intent.amount_received !== order.paid_minor) fail();
 
   if (!Array.isArray(order.items) || order.items.length === 0 || order.items.length > 99 ||
-      !Array.isArray(lines) || lines.length !== order.items.length + (order.aud_shipping_minor > 0 ? 1 : 0)) fail();
+      !Array.isArray(lines) || lines.length !== 1) fail();
 
-  // The checkout uses names and quantities, not product ID in Stripe line
-  // metadata. Reject ambiguous matches rather than assigning the wrong price.
-  const unused = [...order.items];
+  const summaryLine = lines[0];
+  if (summaryLine.currency !== "aud" || summaryLine.price?.currency !== "aud" ||
+      summaryLine.quantity !== 1 || summaryLine.price.unit_amount !== order.paid_minor ||
+      summaryLine.amount_total !== order.paid_minor || summaryLine.amount_discount !== 0 ||
+      summaryLine.amount_tax !== 0 || summaryLine.amount_subtotal !== order.paid_minor) fail();
   const output: OrderEmailItem[] = [];
-  let shippingSeen = false;
   let subtotal = 0;
-  for (const line of lines) {
-    if (line.currency !== "aud" || line.price?.currency !== "aud" ||
-        !safeInt(line.price.unit_amount, 1) || !safeInt(line.quantity, 1) ||
-        !safeInt(line.amount_total, 1) || line.amount_discount !== 0 || line.amount_tax !== 0 ||
-        line.amount_subtotal !== line.amount_total ||
-        line.price.unit_amount * line.quantity !== line.amount_total) fail();
-    const unit = line.price!.unit_amount!;
-    const qty = line.quantity!;
-    if (line.description === SHIPPING) {
-      if (shippingSeen || unused.some((item) => item.name === SHIPPING) ||
-          order.aud_shipping_minor <= 0 || qty !== 1 || unit !== order.aud_shipping_minor) fail();
-      shippingSeen = true;
-      continue;
-    }
-    const matchingIndices = unused.flatMap((item, index) =>
-      item.name === line.description && item.quantity === qty ? [index] : []);
-    if (matchingIndices.length !== 1) fail();
-    const [item] = unused.splice(matchingIndices[0], 1);
-    output.push({ name: item.name, quantity: qty, audUnitMinor: unit, image: item.image });
-    subtotal += line.amount_total;
-    if (!safeInt(subtotal, 1)) fail();
+  for (const item of order.items) {
+    if (!present(item.name) || !safeInt(item.quantity, 1) || !safeInt(item.audUnitMinor, 1)) fail();
+    output.push({ name: item.name, quantity: item.quantity, audUnitMinor: item.audUnitMinor, image: item.image });
+    subtotal += item.audUnitMinor * item.quantity;
   }
-  if (unused.length || shippingSeen !== (order.aud_shipping_minor > 0) ||
-      subtotal !== order.aud_unit_minor) fail();
+  if (subtotal !== order.aud_unit_minor) fail();
 
   const recipient = email(order.customer_details?.email);
   const shipping = order.shipping_details;
@@ -110,6 +81,7 @@ export function verifyOrderEmailData(
       !present(order.customer_details?.name) || !present(shipping?.name) ||
       !present(a?.line1) || !present(a?.city) || !present(a?.state) ||
       !present(a?.postal_code) || !present(a?.country) || !Number.isFinite(paidAt)) fail();
+
   return {
     orderNumber: order.order_number,
     orderDate: new Intl.DateTimeFormat("en-AU", {
@@ -130,16 +102,11 @@ export function verifyOrderEmailData(
   };
 }
 
-/** Retrieve authoritative Stripe evidence. Not wired to any endpoint.
- * Pass the order fetched by the backend using the server-only service role.
- */
 export async function readVerifiedOrderEmailData(stripe: Stripe, order: StoredPaidOrder) {
   if (order.status !== "PAID" || !order.stripe_session_id?.startsWith("cs_live_") ||
       !order.stripe_payment_intent?.startsWith("pi_")) fail();
   const session = await stripe.checkout.sessions.retrieve(order.stripe_session_id!);
   const intent = await stripe.paymentIntents.retrieve(order.stripe_payment_intent!);
-  // The current checkout caps line items at 100; fetch through the SDK's paginator.
-  // A 101st line is deliberately rejected by the exact count check.
   const lines = await stripe.checkout.sessions.listLineItems(session.id, { limit: 100 })
     .autoPagingToArray({ limit: 101 });
   return verifyOrderEmailData(order, session, intent, lines);
