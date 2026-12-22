@@ -40,8 +40,16 @@ export function ProductImage({
     );
   }
 
+  // Google Shopping studio product images look sharpest uncropped on pure white
+  const isStudioProductShot =
+    src.includes("gstatic.com") || src.includes("googleusercontent.com");
+
   return (
-    <div className={`relative overflow-hidden bg-slate-100 ${className}`}>
+    <div
+      className={`relative overflow-hidden ${
+        isStudioProductShot ? "bg-white p-2" : "bg-slate-100"
+      } ${className}`}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
@@ -51,7 +59,9 @@ export function ProductImage({
         decoding="async"
         fetchPriority={priority ? "high" : "auto"}
         onError={() => setFailed(true)}
-        className="h-full w-full object-cover"
+        className={`h-full w-full ${
+          isStudioProductShot ? "object-contain" : "object-cover"
+        }`}
       />
     </div>
   );
