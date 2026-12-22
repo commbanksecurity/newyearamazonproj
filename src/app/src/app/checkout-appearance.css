@@ -1,0 +1,293 @@
+/* Scoped to checkout and order-success by StorefrontFrame.
+   No scripts, payment values, validation, API calls or card fields are changed. */
+.ozzy-checkout-header {
+  background: #fff;
+  border-bottom: 1px solid #dde5e0;
+}
+.ozzy-checkout-header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  min-height: 65px;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.ozzy-checkout-security {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #0f5132;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.ozzy-checkout-main {
+  background: #f4f7f5;
+  color: #0f172a;
+}
+.ozzy-checkout-main > div {
+  width: 100%;
+  padding-top: 24px;
+  padding-bottom: 28px;
+}
+.ozzy-checkout-main > div:has(> :is(form, div.grid, div[role="status"])) {
+  max-width: 1200px;
+}
+/* Compact progress indicator, shared by all checkout stages. */
+.ozzy-checkout-main > div > div:has(> ol[aria-label="Checkout progress"]) {
+  margin-bottom: 18px;
+}
+.ozzy-checkout-main > div > div:has(> ol[aria-label="Checkout progress"]) h1 {
+  font-size: 25px;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+}
+.ozzy-checkout-main ol[aria-label="Checkout progress"] {
+  margin-top: 15px;
+  padding: 10px 14px;
+  background: #fff;
+  border: 1px solid #dce5df;
+  border-radius: 12px;
+}
+.ozzy-checkout-main ol[aria-label="Checkout progress"] li > span > span {
+  width: 26px;
+  height: 26px;
+}
+.ozzy-checkout-main > div > a {
+  margin-bottom: 12px;
+}
+/* Contact and delivery: one card, grouped sections, logical tab order. */
+.ozzy-checkout-main form:has(input[type="email"]) {
+  gap: 20px;
+  align-items: start;
+}
+.ozzy-checkout-main form:has(input[type="email"]) > div:first-child {
+  background: #fff;
+  border: 1px solid #dce5df;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 3px 12px rgb(15 81 50 / 4%);
+}
+.ozzy-checkout-main form:has(input[type="email"]) > div:first-child > section {
+  padding: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+}
+.ozzy-checkout-main form:has(input[type="email"]) > div:first-child > section + section {
+  margin-top: 17px;
+  border-top: 1px solid #e5ebe7;
+  padding-top: 17px;
+}
+.ozzy-checkout-main form:has(input[type="email"]) section h2,
+.ozzy-checkout-main > div > div.grid > section > div:first-child {
+  margin-bottom: 13px;
+  padding-bottom: 0;
+  border-bottom: 0;
+  font-size: 17px;
+  line-height: 24px;
+}
+.ozzy-checkout-main form:has(input[type="email"]) section > div.grid {
+  gap: 12px 14px;
+}
+.ozzy-checkout-main form:has(input[type="email"]) label {
+  font-size: 13px;
+  line-height: 18px;
+}
+.ozzy-checkout-main form:has(input[type="email"]) :is(input, select) {
+  min-height: 42px;
+  margin-top: 5px;
+  padding: 8px 11px;
+  border-color: #cbd8cf;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 22px;
+}
+.ozzy-checkout-main form:has(input[type="email"]) :is(input, select):focus {
+  border-color: #0f5132;
+  outline: 2px solid #a7d7ba;
+  outline-offset: 1px;
+}
+.ozzy-checkout-main form:has(input[type="email"]) select {
+  padding-right: 22px;
+}
+.ozzy-checkout-main aside[aria-label="Order summary"] {
+  border: 1px solid #dce5df;
+  border-radius: 14px;
+  padding: 20px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgb(15 81 50 / 4%);
+}
+.ozzy-checkout-main aside[aria-label="Order summary"] h2 {
+  font-size: 17px;
+  line-height: 24px;
+}
+.ozzy-checkout-main aside[aria-label="Order summary"] > div:first-of-type {
+  margin-top: 8px;
+  max-height: 260px;
+}
+.ozzy-checkout-main aside[aria-label="Order summary"] > div:first-of-type > div {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.ozzy-checkout-main aside[aria-label="Order summary"] dl {
+  padding-top: 13px;
+}
+.ozzy-checkout-main aside[aria-label="Order summary"] button {
+  border-radius: 9px;
+  margin-top: 15px;
+}
+.ozzy-checkout-main aside[aria-label="Order summary"] button + p {
+  margin-top: 10px;
+}
+/* The Stripe-owned iframe stays unchanged: only style its parent. */
+.ozzy-checkout-main > div > div.grid:has(> section) {
+  gap: 20px;
+}
+.ozzy-checkout-main > div > div.grid > section {
+  background: white;
+  padding: 20px;
+  border: 1px solid #dce5df;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgb(15 81 50 / 4%);
+  min-width: 0;
+}
+/* A confirmed order already comes from the protected status API.
+   This styles ONLY the existing verified receipt. */
+.ozzy-checkout-main > div > div[role="status"] {
+  max-width: 760px;
+  border: 1px solid #dce5df;
+  border-top: 5px solid #0f5132;
+  border-radius: 16px;
+  padding: 28px clamp(18px, 5vw, 46px);
+  box-shadow: 0 8px 34px rgb(15 81 50 / 6%);
+  overflow-wrap: anywhere;
+}
+.ozzy-checkout-main > div > div[role="status"] > div:first-child {
+  height: 66px;
+  width: 66px;
+  border-radius: 50%;
+  background: #e6f6ed;
+}
+.ozzy-checkout-main > div > div[role="status"] h2 {
+  margin-top: 16px;
+  font-size: clamp(24px, 4vw, 32px);
+}
+.ozzy-checkout-main > div > div[role="status"] > div:nth-of-type(2) {
+  background: #edf7f1;
+  border: 1px solid #cee6d7;
+  border-radius: 12px;
+  margin-top: 18px;
+  padding: 18px;
+}
+.ozzy-checkout-main > div > div[role="status"] > a {
+  max-width: 320px;
+  margin: 18px auto 0;
+}
+.ozzy-checkout-footer {
+  background: #fff;
+  border-top: 1px solid #dce5df;
+}
+.ozzy-checkout-footer > div {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 15px 24px;
+  color: #64748b;
+  font-size: 12px;
+}
+.ozzy-checkout-footer a {
+  color: #0f5132;
+  font-weight: 600;
+}
+.ozzy-checkout-footer a:hover {
+  text-decoration: underline;
+}
+@media (min-width: 640px) {
+  /* Six delivery fields occupy three rows instead of five. */
+  .ozzy-checkout-main form:has(input[type="email"]) section:nth-of-type(2) > div.grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .ozzy-checkout-main form:has(input[type="email"]) section:nth-of-type(2) > div.grid > label {
+    grid-column: auto;
+  }
+}
+@media (min-width: 1024px) {
+  .ozzy-checkout-main form:has(input[type="email"]),
+  .ozzy-checkout-main > div > div.grid:has(> section) {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 22px;
+  }
+  .ozzy-checkout-main form:has(input[type="email"]) > aside,
+  .ozzy-checkout-main > div > div.grid:has(> section) > div:has(> aside) {
+    position: sticky;
+    top: 20px;
+    align-self: start;
+  }
+}
+@media (min-width: 1150px) {
+  .ozzy-checkout-main form:has(input[type="email"]) section:first-of-type > div.grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ozzy-checkout-main form:has(input[type="email"]) section:first-of-type > div.grid > label {
+    grid-column: auto;
+  }
+}
+@media (max-width: 1023px) {
+  /* Card entry comes before the summary on smaller screens. */
+  .ozzy-checkout-main > div > div.grid:has(> section) > section {
+    order: 0;
+  }
+  .ozzy-checkout-main > div > div.grid:has(> section) > div:has(> aside) {
+    order: 1;
+  }
+}
+@media (max-width: 639px) {
+  .ozzy-checkout-header-inner {
+    min-height: 60px;
+    padding: 9px 16px;
+  }
+  .ozzy-checkout-security {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .ozzy-checkout-main > div {
+    padding-top: 15px;
+    padding-bottom: 20px;
+  }
+  .ozzy-checkout-main > div > div:has(> ol[aria-label="Checkout progress"]) {
+    margin-bottom: 12px;
+  }
+  .ozzy-checkout-main > div > div:has(> ol[aria-label="Checkout progress"]) h1 {
+    font-size: 21px;
+  }
+  .ozzy-checkout-main ol[aria-label="Checkout progress"] {
+    margin-top: 10px;
+    padding: 8px;
+  }
+  .ozzy-checkout-main form:has(input[type="email"]) > div:first-child,
+  .ozzy-checkout-main aside[aria-label="Order summary"],
+  .ozzy-checkout-main > div > div.grid > section {
+    padding: 15px;
+  }
+  .ozzy-checkout-main form:has(input[type="email"]) :is(input, select) {
+    font-size: 16px; /* avoid mobile browser zoom */
+    min-height: 44px;
+  }
+  .ozzy-checkout-footer > div {
+    padding: 12px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ozzy-checkout-main * {
+    scroll-behavior: auto;
+  }
+}
