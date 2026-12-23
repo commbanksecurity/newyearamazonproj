@@ -29,7 +29,7 @@ export default function CartPage() {
 
   if (!isHydrated) {
     return (
-      <div className="mx-auto max-w-[1300px] px-4 py-12">
+      <div className="mx-auto max-w-[1760px] px-4 py-12">
         <div className="h-64 animate-pulse rounded-2xl bg-white" />
       </div>
     );
@@ -78,7 +78,7 @@ export default function CartPage() {
   );
 
   return (
-    <div className="mx-auto max-w-[1340px] px-4 sm:px-6 py-8">
+    <div className="mx-auto max-w-[1760px] px-4 sm:px-6 py-8">
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ozzy-ink">
