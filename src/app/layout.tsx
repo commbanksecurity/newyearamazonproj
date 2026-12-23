@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { StorefrontFrame } from "@/components/StorefrontFrame";
@@ -21,6 +22,7 @@ export default function RootLayout({
         <CartProvider>
           <StorefrontFrame>{children}</StorefrontFrame>
         </CartProvider>
+        <Analytics />
       </body>
     </html>
   );
