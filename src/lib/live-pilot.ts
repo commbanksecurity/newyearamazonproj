@@ -5,6 +5,7 @@ import { getStripe } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { deliverPaidOrderEmail } from "@/lib/order-email-delivery";
 import { getProductSizing } from "@/lib/sizing";
+import { applyPromoToMinor, normalizePromoCode, resolvePromoCode } from "@/lib/promo";
 
 const FLOW = "store_live_checkout_v1";
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -27,34 +28,6 @@ function tokenHash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-async function getAudRate() {
-  const rateUrl = "https://api.frankfurter.dev/v2/rates?base=USD&quotes=AUD";
-  const res = await fetch(rateUrl, {
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) throw new Error("Exchange rate unavailable");
-  const rows: unknown = await res.json();
-  if (!Array.isArray(rows)) throw new Error("Exchange rate unavailable");
-  const row = rows.find((r) => r?.base === "USD" && r?.quote === "AUD");
-  const date = typeof row?.date === "string" ? row.date : "";
-  const age = Date.now() - Date.parse(date);
-  if (
-    !row ||
-    typeof row.rate !== "number" ||
-    !Number.isFinite(row.rate) ||
-    row.rate <= 0 ||
-    row.rate > 10 ||
-    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-    !Number.isFinite(age) ||
-    age < -86400000 ||
-    age > 7 * 86400000
-  ) {
-    throw new Error("Exchange rate unavailable");
-  }
-  return { rate: row.rate as number, date };
-}
-
 export async function createLivePilot(request: NextRequest) {
   const stripe = liveStripe();
   const admin = getSupabaseAdmin();
@@ -72,6 +45,12 @@ export async function createLivePilot(request: NextRequest) {
     const body = await request.json();
     const items = body?.items;
     const shipping = body?.shipping;
+    const rawPromoCode = normalizePromoCode(body?.promoCode);
+    const appliedPromo = rawPromoCode ? resolvePromoCode(rawPromoCode) : null;
+
+    if (rawPromoCode && !appliedPromo) {
+      return reply({ error: "Invalid promo code. Please check and try again." }, 400);
+    }
 
     if (!Array.isArray(items) || items.length === 0 || items.length > 99) {
       return reply({ error: "Select items first." }, 400);
@@ -115,8 +94,8 @@ export async function createLivePilot(request: NextRequest) {
       requestedLines.push({ productId: item.productId, quantity: item.quantity, size: cleanSize });
     }
 
-    const { rate, date } = await getAudRate();
-    let usdSubtotalMinor = 0;
+    // All catalogue prices in Supabase are stored natively in AUD
+    let baseSubtotalMinor = 0;
     let audSubtotalMinor = 0;
 
     const quotedItems: {
@@ -165,24 +144,24 @@ export async function createLivePilot(request: NextRequest) {
 
     for (const [productId, quantity] of quantities) {
       const product = productById.get(productId);
-      const usdUnitMinor = Math.round(Number(product?.price) * 100);
+      const baseUnitMinor = Math.round(Number(product?.price) * 100);
       if (
         !product ||
         typeof product.name !== "string" || !product.name.trim() ||
         (!Number.isSafeInteger(Number(product.stock)) || product.stock == null || Number(product.stock) < quantity) ||
-        !Number.isSafeInteger(usdUnitMinor) ||
-        usdUnitMinor <= 0
+        !Number.isSafeInteger(baseUnitMinor) ||
+        baseUnitMinor <= 0
       ) {
         return reply({ error: "One or more items in your bag are unavailable." }, 409);
       }
 
-      const audUnitMinor = Math.round(usdUnitMinor * rate);
+      const audUnitMinor = applyPromoToMinor(baseUnitMinor, appliedPromo);
 
       if (!Number.isSafeInteger(audUnitMinor) || audUnitMinor <= 0 ||
-          audUnitMinor > 99999999 || usdUnitMinor > 2147483647) {
+          audUnitMinor > 99999999 || baseUnitMinor > 2147483647) {
         return reply({ error: "Invalid checkout amount." }, 400);
       }
-      usdSubtotalMinor += usdUnitMinor * quantity;
+      baseSubtotalMinor += baseUnitMinor * quantity;
       audSubtotalMinor += audUnitMinor * quantity;
 
       const sizeCounts = sizesByProduct.get(productId);
@@ -200,16 +179,16 @@ export async function createLivePilot(request: NextRequest) {
         name: product.name,
         image: typeof product.image_url === "string" ? product.image_url : "",
         quantity,
-        unitMinor: usdUnitMinor,
+        unitMinor: baseUnitMinor,
         audUnitMinor,
         ...(formattedSize ? { size: formattedSize } : {}),
       });
     }
-    const usdDeliveryMinor = usdSubtotalMinor >= 10000 ? 0 : 599;
-    const audShippingMinor = usdDeliveryMinor === 0 ? 0 : Math.round(usdDeliveryMinor * rate);
+    const discountMinor = Math.max(0, baseSubtotalMinor - audSubtotalMinor);
+    const audShippingMinor = audSubtotalMinor >= 10000 ? 0 : 599;
 
     const audTotalMinor = audSubtotalMinor + audShippingMinor;
-    if (!Number.isSafeInteger(usdSubtotalMinor) || usdSubtotalMinor > 2147483647 || !Number.isSafeInteger(audTotalMinor) || audTotalMinor < 50 || audTotalMinor > 99999999) {
+    if (!Number.isSafeInteger(baseSubtotalMinor) || baseSubtotalMinor > 2147483647 || !Number.isSafeInteger(audTotalMinor) || audTotalMinor < 50 || audTotalMinor > 99999999) {
       return reply({ error: "Invalid checkout amount." }, 400);
     }
 
@@ -252,7 +231,7 @@ export async function createLivePilot(request: NextRequest) {
           ? quotedItems[0].name
           : `${quotedItems[0].name} (+${quotedItems.length - 1} more)`,
       quantity: totalUnits,
-      usd_unit_minor: usdSubtotalMinor,
+      usd_unit_minor: baseSubtotalMinor,
       aud_unit_minor: audSubtotalMinor,
       aud_shipping_minor: audShippingMinor,
       customer_details: {
@@ -308,8 +287,14 @@ export async function createLivePilot(request: NextRequest) {
           customer_email: shipping.email.trim().toLowerCase(),
           customer_phone: shipping.phone.trim(),
           shipping_address: `${address.line1}${address.line2 ? ", " + address.line2 : ""}, ${address.city}, ${address.state} ${address.postal_code}, ${address.country}`,
-          fx_rate: String(rate),
-          fx_date: date,
+          pricing_currency: "aud",
+          ...(appliedPromo
+            ? {
+                promo_code: appliedPromo.code,
+                promo_percent_off: String(appliedPromo.percentOff),
+                discount_minor: String(discountMinor),
+              }
+            : {}),
           ...(itemSizesSummary ? { item_sizes: itemSizesSummary } : {}),
         },
         expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -339,14 +324,15 @@ export async function createLivePilot(request: NextRequest) {
       clientSecret: session.client_secret,
       publishableKey: pk,
       sessionId: session.id,
-      usdMinor: usdSubtotalMinor + usdDeliveryMinor,
       audMinor: audTotalMinor,
-      subtotalMinor: usdSubtotalMinor,
-      deliveryMinor: usdDeliveryMinor,
+      baseSubtotalMinor,
+      subtotalMinor: audSubtotalMinor,
+      discountMinor,
+      promoCode: appliedPromo?.code ?? null,
+      promoPercentOff: appliedPromo?.percentOff ?? 0,
+      deliveryMinor: audShippingMinor,
       taxMinor: 0,
       audShippingMinor,
-      rate,
-      date,
       items: quotedItems,
     });
     response.cookies.set("ozzy_checkout_token", token, {
