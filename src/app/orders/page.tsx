@@ -128,7 +128,15 @@ export default function OrdersPage() {
                       <Link href={`/products/${encodeURIComponent(item.id)}`} className="text-sm font-semibold text-ozzy-ink hover:text-ozzy-primary">
                         {item.name}
                       </Link>
-                      <p className="text-xs text-slate-500 mt-0.5">Qty: {item.quantity} × {money(item.unitMinor)}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {item.size ? (
+                          <>
+                            <span className="font-semibold text-ozzy-primary">Size: {item.size}</span>
+                            {" · "}
+                          </>
+                        ) : null}
+                        Qty: {item.quantity} × {money(item.unitMinor)}
+                      </p>
                     </div>
                     <Link href={`/products/${encodeURIComponent(item.id)}`}
                       className="hidden sm:inline-block rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-ozzy-ink hover:border-ozzy-primary hover:text-ozzy-primary shrink-0">

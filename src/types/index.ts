@@ -44,8 +44,11 @@ export interface CartItem {
     | "category_slug"
     | "is_prime"
     | "stock"
-  >;
+  > & {
+    subcategory?: string;
+  };
   quantity: number;
+  selectedSize?: string;
 }
 
 export interface GuestShippingDetails {

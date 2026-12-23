@@ -3,16 +3,19 @@
 import React from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   ArrowRight,
   CheckCircle2,
   Minus,
   Plus,
+  Ruler,
   ShoppingBag,
   Trash2,
   Truck,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { ProductImage } from "@/components/ProductImage";
+import { getProductSizing } from "@/lib/sizing";
 
 const FREE_SHIPPING_THRESHOLD = 100;
 
@@ -76,6 +79,14 @@ export default function CartPage() {
     100,
     Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100)
   );
+  const hasMissingSize = items.some((item) => {
+    const sizing = getProductSizing({
+      name: item.product.name,
+      category_slug: item.product.category_slug,
+      subcategory: item.product.subcategory ?? "",
+    });
+    return Boolean(sizing && !item.selectedSize);
+  });
 
   return (
     <div className="mx-auto max-w-[1760px] px-4 sm:px-6 py-8">
@@ -100,9 +111,16 @@ export default function CartPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Bag Items */}
         <div className="lg:col-span-8 space-y-3.5">
-          {items.map(({ product, quantity }) => (
+          {items.map(({ product, quantity, selectedSize }) => {
+            const sizing = getProductSizing({
+              name: product.name,
+              category_slug: product.category_slug,
+              subcategory: product.subcategory ?? "",
+            });
+            const missingSize = Boolean(sizing && !selectedSize);
+            return (
             <div
-              key={product.id}
+              key={`${product.id}::${selectedSize ?? ""}`}
               className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 sm:flex-row shadow-2xs"
             >
               <Link
@@ -128,6 +146,26 @@ export default function CartPage() {
                     >
                       {product.name}
                     </Link>
+                    {selectedSize && (
+                      <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-ozzy-primary">
+                        <Ruler className="h-3 w-3" aria-hidden="true" />
+                        <span>Size: {selectedSize}</span>
+                      </div>
+                    )}
+                    {missingSize && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-semibold text-rose-700">
+                        <span className="inline-flex items-center gap-1">
+                          <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          Please select a size for this item
+                        </span>
+                        <Link
+                          href={`/products/${product.id}`}
+                          className="underline text-ozzy-primary hover:text-ozzy-primary-hover"
+                        >
+                          Choose size
+                        </Link>
+                      </div>
+                    )}
                     <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs">
                       <span className="font-semibold text-ozzy-primary">
                         In Stock
@@ -159,7 +197,9 @@ export default function CartPage() {
                     <button
                       type="button"
                       aria-label="Decrease quantity"
-                      onClick={() => updateQuantity(product.id, quantity - 1)}
+                      onClick={() =>
+                        updateQuantity(product.id, quantity - 1, selectedSize)
+                      }
                       className="flex h-7 w-7 items-center justify-center rounded-full text-slate-700 hover:bg-white transition-colors"
                     >
                       <Minus className="h-3.5 w-3.5" />
@@ -171,7 +211,9 @@ export default function CartPage() {
                       type="button"
                       aria-label="Increase quantity"
                       disabled={quantity >= 20}
-                      onClick={() => updateQuantity(product.id, quantity + 1)}
+                      onClick={() =>
+                        updateQuantity(product.id, quantity + 1, selectedSize)
+                      }
                       className="flex h-7 w-7 items-center justify-center rounded-full text-slate-700 hover:bg-white transition-colors disabled:opacity-40"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -180,7 +222,7 @@ export default function CartPage() {
 
                   <button
                     type="button"
-                    onClick={() => removeItem(product.id)}
+                    onClick={() => removeItem(product.id, selectedSize)}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-ozzy-deal transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Remove
@@ -188,7 +230,8 @@ export default function CartPage() {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Right: Order Summary */}
@@ -240,12 +283,22 @@ export default function CartPage() {
             </div>
 
             <div className="border-t border-slate-100 pt-4 space-y-2.5">
-              <Link
-                href="/checkout"
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-ozzy-primary py-3 text-sm font-semibold text-white shadow-xs hover:bg-ozzy-primary-hover transition-colors"
-              >
-                Proceed to Guest Checkout <ArrowRight className="h-4 w-4" />
-              </Link>
+              {hasMissingSize ? (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800"
+                >
+                  Select a size for all garments, shoes, or sized items before
+                  checking out.
+                </div>
+              ) : (
+                <Link
+                  href="/checkout"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-ozzy-primary py-3 text-sm font-semibold text-white shadow-xs hover:bg-ozzy-primary-hover transition-colors"
+                >
+                  Proceed to Guest Checkout <ArrowRight className="h-4 w-4" />
+                </Link>
+              )}
 
               <Link
                 href="/products"

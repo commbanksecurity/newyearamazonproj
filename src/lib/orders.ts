@@ -6,6 +6,7 @@ export interface LiveOrderItem {
   image: string;
   quantity: number;
   unitMinor: number;
+  size?: string;
 }
 
 export interface SafeLiveOrder {
@@ -42,12 +43,17 @@ function safeItems(value: unknown): LiveOrderItem[] {
       Number.isSafeInteger(minor) && minor > 0
     ) {
       // Whitelist keys instead of returning JSONB verbatim.
+      const size =
+        typeof item.size === "string" && item.size.trim().length > 0 && item.size.trim().length <= 120
+          ? item.size.trim()
+          : undefined;
       result.push({
         id: item.id,
         name: item.name,
         image: item.image,
         quantity: item.quantity,
         unitMinor: minor,
+        ...(size ? { size } : {}),
       });
     }
   }

@@ -19,13 +19,32 @@ interface CartContextValue {
   isHydrated: boolean;
   itemCount: number;
   subtotal: number;
-  addItem: (product: Product | CartItem["product"], quantity?: number) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  removeItem: (productId: string) => void;
+  addItem: (
+    product: Product | CartItem["product"],
+    quantity?: number,
+    selectedSize?: string
+  ) => void;
+  updateQuantity: (
+    productId: string,
+    quantity: number,
+    selectedSize?: string
+  ) => void;
+  removeItem: (productId: string, selectedSize?: string) => void;
   clearCart: () => void;
   recentOrderNumbers: string[];
   saveOrderNumber: (orderNumber: string) => void;
   toastMessage: string | null;
+}
+
+function sameCartLine(
+  item: CartItem,
+  productId: string,
+  selectedSize?: string
+): boolean {
+  return (
+    item.product.id === productId &&
+    (item.selectedSize ?? "") === (selectedSize ?? "")
+  );
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -72,8 +91,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addItem = useCallback(
-    (product: Product | CartItem["product"], quantity = 1) => {
+    (
+      product: Product | CartItem["product"],
+      quantity = 1,
+      selectedSize?: string
+    ) => {
       const safeQty = Math.max(1, Math.min(20, quantity));
+      const cleanSize = selectedSize?.trim() || undefined;
       const compactProduct: CartItem["product"] = {
         id: product.id,
         name: product.name,
@@ -83,12 +107,15 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         image_url: product.image_url,
         category: product.category,
         category_slug: product.category_slug,
+        subcategory: product.subcategory,
         is_prime: product.is_prime,
         stock: product.stock,
       };
 
       setItems((prev) => {
-        const idx = prev.findIndex((item) => item.product.id === product.id);
+        const idx = prev.findIndex((item) =>
+          sameCartLine(item, product.id, cleanSize)
+        );
         if (idx >= 0) {
           const next = [...prev];
           next[idx] = {
@@ -97,29 +124,49 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           };
           return next;
         }
-        return [...prev, { product: compactProduct, quantity: safeQty }];
+        return [
+          ...prev,
+          {
+            product: compactProduct,
+            quantity: safeQty,
+            ...(cleanSize ? { selectedSize: cleanSize } : {}),
+          },
+        ];
       });
 
-      showToast(`Added ${product.brand} item to your bag`);
+      showToast(
+        cleanSize
+          ? `Added ${product.brand} item (${cleanSize}) to your bag`
+          : `Added ${product.brand} item to your bag`
+      );
     },
     [showToast]
   );
 
-  const updateQuantity = useCallback((productId: string, quantity: number) => {
-    setItems((prev) => {
-      if (quantity <= 0) {
-        return prev.filter((item) => item.product.id !== productId);
-      }
-      return prev.map((item) =>
-        item.product.id === productId
-          ? { ...item, quantity: Math.min(20, quantity) }
-          : item
-      );
-    });
-  }, []);
+  const updateQuantity = useCallback(
+    (productId: string, quantity: number, selectedSize?: string) => {
+      const cleanSize = selectedSize?.trim() || undefined;
+      setItems((prev) => {
+        if (quantity <= 0) {
+          return prev.filter(
+            (item) => !sameCartLine(item, productId, cleanSize)
+          );
+        }
+        return prev.map((item) =>
+          sameCartLine(item, productId, cleanSize)
+            ? { ...item, quantity: Math.min(20, quantity) }
+            : item
+        );
+      });
+    },
+    []
+  );
 
-  const removeItem = useCallback((productId: string) => {
-    setItems((prev) => prev.filter((item) => item.product.id !== productId));
+  const removeItem = useCallback((productId: string, selectedSize?: string) => {
+    const cleanSize = selectedSize?.trim() || undefined;
+    setItems((prev) =>
+      prev.filter((item) => !sameCartLine(item, productId, cleanSize))
+    );
   }, []);
 
   const clearCart = useCallback(() => {

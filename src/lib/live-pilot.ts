@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { deliverPaidOrderEmail } from "@/lib/order-email-delivery";
+import { getProductSizing } from "@/lib/sizing";
 
 const FLOW = "store_live_checkout_v1";
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -89,6 +90,7 @@ export async function createLivePilot(request: NextRequest) {
       return reply({ error: "Enter valid contact and delivery details." }, 400);
     }
 
+    const requestedLines: { productId: string; quantity: number; size?: string }[] = [];
     const quantities = new Map<string, number>();
     for (const item of items) {
       if (
@@ -100,9 +102,17 @@ export async function createLivePilot(request: NextRequest) {
       ) {
         return reply({ error: "Invalid item quantity." }, 400);
       }
+      if (
+        item.size != null &&
+        (typeof item.size !== "string" || item.size.trim().length === 0 || item.size.trim().length > 40)
+      ) {
+        return reply({ error: "Invalid item size." }, 400);
+      }
+      const cleanSize = typeof item.size === "string" ? item.size.trim() : undefined;
       const quantity = (quantities.get(item.productId) ?? 0) + item.quantity;
       if (quantity > 999999) return reply({ error: "Invalid item quantity." }, 400);
       quantities.set(item.productId, quantity);
+      requestedLines.push({ productId: item.productId, quantity: item.quantity, size: cleanSize });
     }
 
     const { rate, date } = await getAudRate();
@@ -116,16 +126,42 @@ export async function createLivePilot(request: NextRequest) {
       quantity: number;
       unitMinor: number;
       audUnitMinor: number;
+      size?: string;
     }[] = [];
 
     const { data: products, error: productError } = await admin
       .from("products")
-      .select("id,name,image_url,price,stock")
+      .select("id,name,image_url,price,stock,category,category_slug,subcategory")
       .in("id", Array.from(quantities.keys()));
     if (productError || !products) {
       return reply({ error: "Product catalogue unavailable." }, 503);
     }
     const productById = new Map(products.map((product) => [String(product.id), product] as const));
+
+    // Validate selected sizes for every requested line and aggregate sizes per productId
+    const sizesByProduct = new Map<string, Map<string, number>>();
+    for (const line of requestedLines) {
+      const product = productById.get(line.productId);
+      if (!product) {
+        return reply({ error: "One or more items in your bag are unavailable." }, 409);
+      }
+      const sizing = getProductSizing({
+        name: String(product.name ?? ""),
+        category_slug: String(product.category_slug ?? ""),
+        subcategory: String(product.subcategory ?? ""),
+      });
+      if (sizing) {
+        if (!line.size || !sizing.sizes.includes(line.size)) {
+          return reply({ error: "Please select a valid size for all garments, shoes, and sized items." }, 400);
+        }
+        let sizeCounts = sizesByProduct.get(line.productId);
+        if (!sizeCounts) {
+          sizeCounts = new Map<string, number>();
+          sizesByProduct.set(line.productId, sizeCounts);
+        }
+        sizeCounts.set(line.size, (sizeCounts.get(line.size) ?? 0) + line.quantity);
+      }
+    }
 
     for (const [productId, quantity] of quantities) {
       const product = productById.get(productId);
@@ -149,6 +185,16 @@ export async function createLivePilot(request: NextRequest) {
       usdSubtotalMinor += usdUnitMinor * quantity;
       audSubtotalMinor += audUnitMinor * quantity;
 
+      const sizeCounts = sizesByProduct.get(productId);
+      let formattedSize: string | undefined;
+      if (sizeCounts && sizeCounts.size === 1) {
+        formattedSize = Array.from(sizeCounts.keys())[0];
+      } else if (sizeCounts && sizeCounts.size > 1) {
+        formattedSize = Array.from(sizeCounts.entries())
+          .map(([sz, qty]) => `${sz} ×${qty}`)
+          .join(", ");
+      }
+
       quotedItems.push({
         id: String(product.id),
         name: product.name,
@@ -156,6 +202,7 @@ export async function createLivePilot(request: NextRequest) {
         quantity,
         unitMinor: usdUnitMinor,
         audUnitMinor,
+        ...(formattedSize ? { size: formattedSize } : {}),
       });
     }
     const usdDeliveryMinor = usdSubtotalMinor >= 10000 ? 0 : 599;
@@ -237,6 +284,11 @@ export async function createLivePilot(request: NextRequest) {
 
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://ozzybuys.com").replace(/\/$/, "");
     const returnUrl = `${siteUrl}/checkout?session_id={CHECKOUT_SESSION_ID}`;
+    const itemSizesSummary = quotedItems
+      .filter((i) => Boolean(i.size))
+      .map((i) => `${i.id}: ${i.size}`)
+      .join(" | ")
+      .slice(0, 480);
 
     const session = await stripe.checkout.sessions.create(
       {
@@ -258,6 +310,7 @@ export async function createLivePilot(request: NextRequest) {
           shipping_address: `${address.line1}${address.line2 ? ", " + address.line2 : ""}, ${address.city}, ${address.state} ${address.postal_code}, ${address.country}`,
           fx_rate: String(rate),
           fx_date: date,
+          ...(itemSizesSummary ? { item_sizes: itemSizesSummary } : {}),
         },
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       },

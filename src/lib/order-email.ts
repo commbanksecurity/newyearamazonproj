@@ -4,6 +4,7 @@ export interface OrderEmailItem {
   quantity: number;
   /** Verified Stripe line-item unit price in AUD minor units (cents). */
   audUnitMinor: number;
+  size?: string;
 }
 
 export interface OrderEmailData {
@@ -119,12 +120,15 @@ function itemRow(item: OrderEmailItem): string {
   const thumbnail = image
     ? `<td width="64" valign="top" style="width:64px;padding:0 12px 0 0;"><img class="product-image" src="${escapeHtml(image)}" width="52" height="52" alt="" style="display:block;width:52px;height:52px;border:0;border-radius:8px;object-fit:cover;"></td>`
     : "";
+  const sizePart = item.size?.trim()
+    ? `Size: ${escapeHtml(oneLine(item.size))} &nbsp;&middot;&nbsp; `
+    : "";
 
   return `      <tr>
         <td valign="top" style="padding:17px 0;border-bottom:1px solid #E2E8F0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
             ${thumbnail}
-            <td valign="top" style="font-size:14px;line-height:21px;color:#0F172A;word-break:break-word;"><strong>${escapeHtml(item.name)}</strong><br><span style="font-size:13px;color:#64748B;">Qty ${item.quantity} &nbsp;&middot;&nbsp; ${money(item.audUnitMinor)} AUD each</span></td>
+            <td valign="top" style="font-size:14px;line-height:21px;color:#0F172A;word-break:break-word;"><strong>${escapeHtml(item.name)}</strong><br><span style="font-size:13px;color:#64748B;">${sizePart}Qty ${item.quantity} &nbsp;&middot;&nbsp; ${money(item.audUnitMinor)} AUD each</span></td>
           </tr></table>
         </td>
         <td class="mobile-price" align="right" valign="top" style="padding:17px 0 17px 9px;border-bottom:1px solid #E2E8F0;font-size:14px;line-height:21px;font-weight:bold;color:#0F172A;white-space:nowrap;">${money(item.audUnitMinor * item.quantity)} AUD</td>
@@ -274,7 +278,7 @@ ${data.items.map(itemRow).join("\n")}
     "Your order",
     ...data.items.map(
       (i) =>
-        `- ${oneLine(i.name)}: Qty ${i.quantity} x ${money(i.audUnitMinor)} AUD each = ${money(i.audUnitMinor * i.quantity)} AUD`
+        `- ${oneLine(i.name)}${i.size?.trim() ? ` (Size: ${oneLine(i.size)})` : ""}: Qty ${i.quantity} x ${money(i.audUnitMinor)} AUD each = ${money(i.audUnitMinor * i.quantity)} AUD`
     ),
     "",
     `Items subtotal (AUD): ${money(data.audSubtotalMinor)} AUD`,

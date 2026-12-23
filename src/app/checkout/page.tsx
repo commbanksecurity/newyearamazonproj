@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, ArrowRight, Loader2, Lock, MapPin, UserRound } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import type { CartItem, GuestShippingDetails } from "@/types";
+import { getProductSizing, isValidProductSize } from "@/lib/sizing";
 import {
   CheckoutHeading, OrderSummary, LiveStripeCheckout,
   type CheckoutQuote, type LiveCheckoutSession,
@@ -42,6 +43,7 @@ const labelClass = "block min-w-0 text-sm font-medium text-slate-700";
 function CheckoutContent() {
   const searchParams = useSearchParams();
   const buyNowId = searchParams.get("buyNow");
+  const buyNowSize = searchParams.get("size")?.trim() || undefined;
   const qty = Number(searchParams.get("qty") || 1);
   const buyNowQty = Number.isInteger(qty) ? Math.min(999999, Math.max(1, qty)) : 1;
   const wasCancelled = searchParams.get("cancelled") === "true";
@@ -99,17 +101,36 @@ function CheckoutContent() {
     fetch(`/api/products/${encodeURIComponent(buyNowId)}`)
       .then((res) => res.ok ? res.json() : null)
       .then((data) => {
-        if (active && data?.product) setBuyNowItem({ product: data.product, quantity: buyNowQty });
+        if (active && data?.product) {
+          setBuyNowItem({
+            product: data.product,
+            quantity: buyNowQty,
+            ...(buyNowSize ? { selectedSize: buyNowSize } : {}),
+          });
+        }
       })
       .catch(() => { if (active) setErrorMsg("Could not load the selected product."); })
       .finally(() => { if (active) setLoadingBuyNow(false); });
     return () => { active = false; };
-  }, [buyNowId, buyNowQty]);
+  }, [buyNowId, buyNowQty, buyNowSize]);
 
   const activeItems = buyNowId ? (buyNowItem ? [buyNowItem] : []) : cartItems;
-  const items = activeItems.map(({ product, quantity }) => ({
+  const itemMissingSize = activeItems.find((it) => {
+    const sizing = getProductSizing({
+      name: it.product.name,
+      category_slug: it.product.category_slug,
+      subcategory: it.product.subcategory ?? "",
+    });
+    return Boolean(sizing && !isValidProductSize({
+      name: it.product.name,
+      category_slug: it.product.category_slug,
+      subcategory: it.product.subcategory ?? "",
+    }, it.selectedSize));
+  });
+  const items = activeItems.map(({ product, quantity, selectedSize }) => ({
     id: product.id, name: product.name, image: product.image_url,
     unitMinor: Math.round(product.price * 100), quantity,
+    ...(selectedSize ? { size: selectedSize } : {}),
   }));
   const subtotalMinor = items.reduce((sum, item) => sum + item.unitMinor * item.quantity, 0);
   const quote: CheckoutQuote = { items, subtotalMinor, deliveryMinor: 0, taxMinor: 0, usdMinor: subtotalMinor };
@@ -117,13 +138,21 @@ function CheckoutContent() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (submitting) return;
+    if (itemMissingSize) {
+      setErrorMsg("Please select a size for all garments, shoes, and sized items before checking out.");
+      return;
+    }
     setErrorMsg(null);
     setSubmitting(true);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: activeItems.map((it) => ({ productId: it.product.id, quantity: it.quantity })),
+          items: activeItems.map((it) => ({
+            productId: it.product.id,
+            quantity: it.quantity,
+            ...(it.selectedSize ? { size: it.selectedSize } : {}),
+          })),
           shipping,
         }),
       });
@@ -180,6 +209,21 @@ function CheckoutContent() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         {buyNowId ? "Continue shopping" : "Back to shopping bag"}
       </Link>
+
+      {itemMissingSize && (
+        <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-900">
+          <span className="flex items-center gap-2 font-medium">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Please select a size for &ldquo;{itemMissingSize.product.name}&rdquo; before paying.
+          </span>
+          <Link
+            href={`/products/${encodeURIComponent(itemMissingSize.product.id)}`}
+            className="font-semibold text-ozzy-primary underline hover:text-ozzy-primary-hover"
+          >
+            Select size
+          </Link>
+        </div>
+      )}
 
       {(wasCancelled || errorMsg) && (
         <div role="alert" className="mb-5 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -258,7 +302,7 @@ function CheckoutContent() {
         <OrderSummary quote={quote} live={true}>
           <button
             type="submit"
-            disabled={submitting}
+            disabled={submitting || Boolean(itemMissingSize)}
             className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-ozzy-primary px-4 py-3 text-sm font-semibold text-white hover:bg-ozzy-primary-hover disabled:opacity-60"
           >
             {submitting ? (

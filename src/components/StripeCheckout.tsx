@@ -22,6 +22,7 @@ export interface QuoteItem {
   image: string;
   quantity: number;
   unitMinor: number;
+  size?: string;
 }
 
 export interface CheckoutQuote {
@@ -141,7 +142,15 @@ export function OrderSummary({
               <p className="text-sm font-semibold leading-5 text-ozzy-ink break-words">
                 {item.name}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">Qty {item.quantity}</p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {item.size ? (
+                  <>
+                    <span className="font-semibold text-ozzy-primary">Size: {item.size}</span>
+                    {" · "}
+                  </>
+                ) : null}
+                Qty {item.quantity}
+              </p>
               <p className="mt-1 text-sm font-bold text-ozzy-ink">
                 {usd(item.unitMinor * item.quantity)}
               </p>

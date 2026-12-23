@@ -3,11 +3,13 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   Check,
   Lock,
   Minus,
   Plus,
   RotateCcw,
+  Ruler,
   ShieldCheck,
   ShoppingBag,
   Truck,
@@ -16,6 +18,7 @@ import {
 import { Product } from "@/types";
 import { ProductImage } from "@/components/ProductImage";
 import { useCart } from "@/context/CartContext";
+import { getProductSizing } from "@/lib/sizing";
 
 export function ProductGallery({ product }: { product: Product }) {
   const gallery =
@@ -64,20 +67,37 @@ export function ProductGallery({ product }: { product: Product }) {
 export function ProductBuyBox({ product }: { product: Product }) {
   const router = useRouter();
   const { addItem } = useCart();
+  const sizing = getProductSizing(product);
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [sizeError, setSizeError] = useState(false);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
   const maxQty = Math.min(10, product.stock);
 
+  const requireSize = (): boolean => {
+    if (sizing && !selectedSize) {
+      setSizeError(true);
+      return false;
+    }
+    setSizeError(false);
+    return true;
+  };
+
   const handleAddToCart = () => {
-    addItem(product, quantity);
+    if (!requireSize()) return;
+    addItem(product, quantity, selectedSize ?? undefined);
     setAdded(true);
     setTimeout(() => setAdded(false), 1600);
   };
 
   const handleBuyNow = () => {
+    if (!requireSize()) return;
+    const sizeParam = selectedSize
+      ? `&size=${encodeURIComponent(selectedSize)}`
+      : "";
     router.push(
-      `/checkout?buyNow=${encodeURIComponent(product.id)}&qty=${quantity}`
+      `/checkout?buyNow=${encodeURIComponent(product.id)}&qty=${quantity}${sizeParam}`
     );
   };
 
@@ -93,6 +113,76 @@ export function ProductBuyBox({ product }: { product: Product }) {
           Dispatches from Ozzy Buys
         </span>
       </div>
+
+      {/* Australian Size Selector (Garments, Shoes, and Sized Gear) */}
+      {sizing && (
+        <fieldset
+          className={`rounded-xl border bg-white p-3.5 transition-colors ${
+            sizeError
+              ? "border-rose-400 ring-2 ring-rose-100"
+              : "border-slate-200"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <legend className="flex items-center gap-1.5 text-xs font-bold text-ozzy-ink">
+              <Ruler className="h-3.5 w-3.5 text-ozzy-primary" aria-hidden="true" />
+              <span>{sizing.label}</span>
+              {selectedSize ? (
+                <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-ozzy-primary">
+                  {selectedSize}
+                </span>
+              ) : (
+                <span className="text-[11px] font-medium text-rose-600">
+                  * Required
+                </span>
+              )}
+            </legend>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label={sizing.label}
+            className="flex flex-wrap gap-2"
+          >
+            {sizing.sizes.map((size) => {
+              const isSelected = selectedSize === size;
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => {
+                    setSelectedSize(size);
+                    setSizeError(false);
+                  }}
+                  className={`min-w-[44px] rounded-lg border px-3 py-2 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ozzy-primary focus-visible:ring-offset-1 ${
+                    isSelected
+                      ? "border-ozzy-primary bg-ozzy-primary text-white shadow-xs"
+                      : "border-slate-200 bg-slate-50/70 text-ozzy-ink hover:border-ozzy-primary hover:bg-emerald-50/50"
+                  }`}
+                >
+                  {size}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-2.5 text-[11px] leading-relaxed text-slate-500">
+            {sizing.guide}
+          </p>
+
+          {sizeError && (
+            <p
+              role="alert"
+              className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-rose-700"
+            >
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              Please select a size before continuing.
+            </p>
+          )}
+        </fieldset>
+      )}
 
       {/* Quantity Stepper */}
       <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">

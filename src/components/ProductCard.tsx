@@ -2,11 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Check, Gift, Plus, Truck } from "lucide-react";
+import { Check, Gift, Plus, Ruler, Truck } from "lucide-react";
 import { Product } from "@/types";
 import { ProductImage } from "@/components/ProductImage";
 import { StarRating } from "@/components/StarRating";
 import { useCart } from "@/context/CartContext";
+import { getProductSizing } from "@/lib/sizing";
 
 interface ProductCardProps {
   product: Product;
@@ -16,6 +17,7 @@ interface ProductCardProps {
 export function ProductCard({ product, compact = false }: ProductCardProps) {
   const { addItem } = useCart();
   const [justAdded, setJustAdded] = useState(false);
+  const sizing = getProductSizing(product);
 
   const handleAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -102,28 +104,45 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
               : "Free AU Delivery $100+"}
           </span>
         </div>
+
+        {/* Size Availability Pill */}
+        {sizing && (
+          <div className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-ozzy-primary">
+            <Ruler className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{sizing.badge}</span>
+          </div>
+        )}
       </div>
 
-      {/* Add to Bag Button */}
-      <button
-        type="button"
-        onClick={handleAdd}
-        className={`mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 px-3 text-xs font-semibold transition-all ${
-          justAdded
-            ? "bg-emerald-600 text-white"
-            : "bg-ozzy-primary text-white hover:bg-ozzy-primary-hover shadow-xs"
-        }`}
-      >
-        {justAdded ? (
-          <>
-            <Check className="h-3.5 w-3.5" /> Added to Bag
-          </>
-        ) : (
-          <>
-            <Plus className="h-3.5 w-3.5" /> Add to Bag
-          </>
-        )}
-      </button>
+      {/* Add to Bag or Select Size CTA */}
+      {sizing ? (
+        <Link
+          href={`/products/${product.id}`}
+          className="mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-ozzy-primary py-2 px-3 text-xs font-semibold text-white hover:bg-ozzy-primary-hover shadow-xs transition-all"
+        >
+          <Ruler className="h-3.5 w-3.5" aria-hidden="true" /> Select Size
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={handleAdd}
+          className={`mt-3.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 px-3 text-xs font-semibold transition-all ${
+            justAdded
+              ? "bg-emerald-600 text-white"
+              : "bg-ozzy-primary text-white hover:bg-ozzy-primary-hover shadow-xs"
+          }`}
+        >
+          {justAdded ? (
+            <>
+              <Check className="h-3.5 w-3.5" /> Added to Bag
+            </>
+          ) : (
+            <>
+              <Plus className="h-3.5 w-3.5" /> Add to Bag
+            </>
+          )}
+        </button>
+      )}
     </article>
   );
 }

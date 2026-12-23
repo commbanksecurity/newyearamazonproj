@@ -1,7 +1,7 @@
 import type Stripe from "stripe";
 import type { OrderEmailData, OrderEmailItem } from "./order-email";
 
-type StoredItem = { name: string; quantity: number; image?: string; audUnitMinor?: number };
+type StoredItem = { name: string; quantity: number; image?: string; audUnitMinor?: number; size?: string };
 export type StoredPaidOrder = {
   id: string;
   order_number: string;
@@ -69,7 +69,8 @@ export function verifyOrderEmailData(
   for (const item of order.items) {
     const unit = item.audUnitMinor;
     if (!present(item.name) || !safeInt(item.quantity, 1) || !safeInt(unit, 1)) fail();
-    output.push({ name: item.name, quantity: item.quantity, audUnitMinor: unit!, image: item.image });
+    const size = present(item.size) && item.size.trim().length <= 120 ? item.size.trim() : undefined;
+    output.push({ name: item.name, quantity: item.quantity, audUnitMinor: unit!, image: item.image, ...(size ? { size } : {}) });
     subtotal += unit! * item.quantity;
   }
   if (subtotal !== order.aud_unit_minor) fail();
