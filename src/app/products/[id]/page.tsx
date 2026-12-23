@@ -33,7 +33,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const related = await getRelatedProducts(product, 8);
 
   return (
-    <div className="mx-auto max-w-[1380px] px-4 sm:px-6 py-6 space-y-8">
+    <div className="mx-auto max-w-[1760px] px-4 sm:px-6 py-6 space-y-8">
       {/* Breadcrumbs */}
       <nav
         aria-label="Breadcrumb"
