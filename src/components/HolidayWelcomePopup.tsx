@@ -78,7 +78,7 @@ export function HolidayWelcomePopup() {
             id="holiday-popup-title"
             className="mt-2.5 pr-6 text-xl sm:text-2xl font-extrabold tracking-tight leading-snug text-white"
           >
-            Use Code <span className="text-amber-300">GIFT30</span> for a Flat
+            Use Code <span className="text-amber-300">GIFT30</span> for extra
             30% Off at Checkout
           </h2>
         </div>
