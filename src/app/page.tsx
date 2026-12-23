@@ -96,7 +96,7 @@ export default async function HomePage() {
   ];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-6 space-y-10">
+    <div className="mx-auto max-w-[1760px] px-4 sm:px-6 py-6 space-y-10">
       {/* Light Festive Christmas & New Year Editorial Hero */}
       <section className="relative overflow-hidden rounded-3xl border border-amber-200/70 bg-gradient-to-br from-emerald-50/90 via-white to-rose-50/75 p-6 sm:p-10 lg:p-12 shadow-xs">
         {/* Subtle Decorative Snowflakes & Champagne-Gold Stars */}
