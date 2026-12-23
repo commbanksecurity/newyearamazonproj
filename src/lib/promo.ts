@@ -8,6 +8,10 @@ const PROMO_CODES: Record<string, PromoOffer> = {
     code: "CXMAS30",
     percentOff: 30,
   },
+  GIFT30: {
+    code: "GIFT30",
+    percentOff: 30,
+  },
 };
 
 export function normalizePromoCode(input: unknown): string {
