@@ -27,7 +27,7 @@ export function CatalogBrowser({
   const endItem = Math.min(data.page * data.limit, data.total);
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-6">
+    <div className="mx-auto max-w-[1760px] px-4 sm:px-6 py-6">
       {/* Clean Editorial Results Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-xs">
         <div>

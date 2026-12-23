@@ -9,7 +9,7 @@ import { OzzyLogo } from "@/components/OzzyLogo";
 export function Footer() {
   return (
     <footer className="mt-16 border-t border-slate-200 bg-white text-slate-600">
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 py-12">
+      <div className="mx-auto max-w-[1760px] px-4 sm:px-6 py-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand Column */}
           <div className="md:col-span-4 space-y-4">

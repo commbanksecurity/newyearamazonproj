@@ -552,7 +552,7 @@ export function LiveStripeCheckout({
 
   if (phase === "verified") {
     return (
-      <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8 sm:py-10">
+      <div className="mx-auto max-w-[1760px] px-4 sm:px-6 py-8 sm:py-10">
         <CheckoutHeading step="complete" />
         <div
           className="mx-auto max-w-[640px] rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 text-center shadow-sm"
@@ -615,7 +615,7 @@ export function LiveStripeCheckout({
   }
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8 sm:py-10">
+    <div className="mx-auto max-w-[1760px] px-4 sm:px-6 py-8 sm:py-10">
       <CheckoutHeading step="payment" />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.95fr)]">
         <section className="order-2 lg:order-1 min-w-0 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">

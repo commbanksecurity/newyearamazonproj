@@ -53,7 +53,7 @@ export function Header() {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
         {/* Clean Solid Deep Eucalyptus Announcement Strip */}
         <div className="bg-ozzy-primary text-white">
-          <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-1.5 text-[11px] sm:text-xs font-medium">
+          <div className="mx-auto flex max-w-[1760px] items-center justify-between px-4 py-1.5 text-[11px] sm:text-xs font-medium">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-amber-300 shrink-0" />
               Christmas &amp; New Year Sale — Up to 50% Off · 2-Day Holiday Delivery · Free Delivery over $100 all over Australia
@@ -65,7 +65,7 @@ export function Header() {
         </div>
 
         {/* Main White Header */}
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:gap-5">
+        <div className="mx-auto flex max-w-[1760px] flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:gap-5">
           {/* Ozzy Buys Shopping Bag + Christmas Hat Logo */}
           <Link href="/" className="shrink-0 focus:outline-none">
             <OzzyLogo />
@@ -94,7 +94,7 @@ export function Header() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search 3,100+ real products, top brands & holiday deals..."
+              placeholder="Search 3,200+ products, top brands & daily deals..."
               className="w-full bg-transparent px-4 py-2.5 text-sm text-ozzy-ink placeholder:text-slate-400 focus:outline-none"
             />
 
@@ -144,7 +144,7 @@ export function Header() {
           aria-label="Department navigation"
           className="border-t border-slate-100 bg-white"
         >
-          <div className="no-scrollbar mx-auto flex max-w-[1440px] items-center gap-1.5 overflow-x-auto px-4 py-2 text-xs whitespace-nowrap">
+          <div className="no-scrollbar mx-auto flex max-w-[1760px] items-center gap-1.5 overflow-x-auto px-4 py-2 text-xs whitespace-nowrap">
             <button
               type="button"
               onClick={() => {
@@ -246,7 +246,7 @@ export function Header() {
                       onClick={() => setDrawerOpen(false)}
                       className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
                     >
-                      <span>View All 3,100+ Products</span>
+                      <span>View All 3,200+ Products</span>
                       <ChevronRight className="h-4 w-4 text-slate-400" />
                     </Link>
                   </div>
