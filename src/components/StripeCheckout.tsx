@@ -64,7 +64,6 @@ export function CheckoutHeading({ step }: { step: "details" | "payment" | "compl
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ozzy-ink">
             Secure checkout
           </h1>
-          <p className="mt-1 text-sm text-slate-500">Guest checkout · No account required</p>
         </div>
       </div>
       <div className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-3.5 sm:px-6 shadow-sm">

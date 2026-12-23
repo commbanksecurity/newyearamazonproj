@@ -19,7 +19,7 @@ export function Footer() {
             <p className="text-sm leading-relaxed text-slate-500 max-w-sm">
               Australia&apos;s curated modern online marketplace. Explore 3,200+
               everyday essentials across 14 departments with fast Australia-wide
-              delivery and seamless guest checkout.
+              delivery and seamless checkout.
             </p>
             <div className="flex flex-wrap gap-3 pt-1 text-xs font-medium text-slate-600">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1">
@@ -104,7 +104,7 @@ export function Footer() {
                   href="/checkout"
                   className="text-slate-500 hover:text-ozzy-primary transition-colors"
                 >
-                  Guest Checkout
+                  Checkout
                 </Link>
               </li>
               <li>

@@ -271,8 +271,8 @@ export default async function HomePage() {
           },
           {
             icon: ShieldCheck,
-            title: "Secure Guest Checkout",
-            desc: "No sign-up needed — fast Stripe-backed checkout",
+            title: "Secure Checkout",
+            desc: "Fast Stripe-backed checkout",
           },
           {
             icon: RotateCcw,

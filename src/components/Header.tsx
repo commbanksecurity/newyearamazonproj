@@ -59,7 +59,7 @@ export function Header() {
               Christmas &amp; New Year Sale — Up to 50% Off · 2-Day Holiday Delivery · Free Delivery over $100 all over Australia
             </span>
             <span className="hidden lg:inline text-emerald-100">
-              Express Guest Checkout · Australia &amp; Worldwide
+              Express Checkout · Australia &amp; Worldwide
             </span>
           </div>
         </div>

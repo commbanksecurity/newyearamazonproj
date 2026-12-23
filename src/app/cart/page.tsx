@@ -296,7 +296,7 @@ export default function CartPage() {
                   href="/checkout"
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-ozzy-primary py-3 text-sm font-semibold text-white shadow-xs hover:bg-ozzy-primary-hover transition-colors"
                 >
-                  Proceed to Guest Checkout <ArrowRight className="h-4 w-4" />
+                  Proceed to Checkout <ArrowRight className="h-4 w-4" />
                 </Link>
               )}
 

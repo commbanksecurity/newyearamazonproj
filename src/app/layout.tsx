@@ -7,7 +7,7 @@ import "./checkout-appearance.css";
 export const metadata: Metadata = {
   title: "Ozzy Buys — Australia's Modern Online Marketplace",
   description:
-    "Discover 3,200+ quality products across 14 departments on Ozzy Buys. Fast Australia-wide delivery, instant guest checkout, and secure Stripe payments in AUD.",
+    "Discover 3,200+ quality products across 14 departments on Ozzy Buys. Fast Australia-wide delivery and secure Stripe payments in AUD.",
 };
 
 export default function RootLayout({
