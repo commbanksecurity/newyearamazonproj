@@ -174,7 +174,7 @@ function CheckoutContent() {
   }
 
   return (
-    <div className="mx-auto max-w-[1240px] px-4 sm:px-6 py-8 sm:py-10">
+    <div className="mx-auto max-w-[1760px] px-4 sm:px-6 py-8 sm:py-10">
       <CheckoutHeading step="details" />
       <Link href={buyNowId ? "/products" : "/cart"} className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-ozzy-primary hover:underline">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -282,7 +282,7 @@ function CheckoutContent() {
 
 function LoadingCheckout() {
   return (
-    <div className="mx-auto max-w-[1240px] px-4 py-16 text-center">
+    <div className="mx-auto max-w-[1760px] px-4 py-16 text-center">
       <Loader2 className="mx-auto h-8 w-8 animate-spin text-ozzy-primary" aria-label="Loading checkout" />
     </div>
   );
