@@ -4,7 +4,6 @@ import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { deliverPaidOrderEmail } from "@/lib/order-email-delivery";
-import { applyPromoToMinor, normalizePromoCode, resolvePromoCode } from "@/lib/promo";
 
 const FLOW = "store_live_checkout_v1";
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -27,6 +26,34 @@ function tokenHash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+async function getAudRate() {
+  const rateUrl = "https://api.frankfurter.dev/v2/rates?base=USD&quotes=AUD";
+  const res = await fetch(rateUrl, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error("Exchange rate unavailable");
+  const rows: unknown = await res.json();
+  if (!Array.isArray(rows)) throw new Error("Exchange rate unavailable");
+  const row = rows.find((r) => r?.base === "USD" && r?.quote === "AUD");
+  const date = typeof row?.date === "string" ? row.date : "";
+  const age = Date.now() - Date.parse(date);
+  if (
+    !row ||
+    typeof row.rate !== "number" ||
+    !Number.isFinite(row.rate) ||
+    row.rate <= 0 ||
+    row.rate > 10 ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(age) ||
+    age < -86400000 ||
+    age > 7 * 86400000
+  ) {
+    throw new Error("Exchange rate unavailable");
+  }
+  return { rate: row.rate as number, date };
+}
+
 export async function createLivePilot(request: NextRequest) {
   const stripe = liveStripe();
   const admin = getSupabaseAdmin();
@@ -44,12 +71,6 @@ export async function createLivePilot(request: NextRequest) {
     const body = await request.json();
     const items = body?.items;
     const shipping = body?.shipping;
-    const rawPromoCode = normalizePromoCode(body?.promoCode);
-    const appliedPromo = rawPromoCode ? resolvePromoCode(rawPromoCode) : null;
-
-    if (rawPromoCode && !appliedPromo) {
-      return reply({ error: "Invalid promo code. Please check and try again." }, 400);
-    }
 
     if (!Array.isArray(items) || items.length === 0 || items.length > 99) {
       return reply({ error: "Select items first." }, 400);
@@ -84,8 +105,8 @@ export async function createLivePilot(request: NextRequest) {
       quantities.set(item.productId, quantity);
     }
 
-    // All catalogue prices in Supabase are stored natively in AUD
-    let baseSubtotalMinor = 0;
+    const { rate, date } = await getAudRate();
+    let usdSubtotalMinor = 0;
     let audSubtotalMinor = 0;
 
     const quotedItems: {
@@ -108,22 +129,24 @@ export async function createLivePilot(request: NextRequest) {
 
     for (const [productId, quantity] of quantities) {
       const product = productById.get(productId);
-      const baseUnitMinor = Math.round(Number(product?.price) * 100);
+      const usdUnitMinor = Math.round(Number(product?.price) * 100);
       if (
         !product ||
         typeof product.name !== "string" || !product.name.trim() ||
         (!Number.isSafeInteger(Number(product.stock)) || product.stock == null || Number(product.stock) < quantity) ||
-        !Number.isSafeInteger(baseUnitMinor) ||
-        baseUnitMinor <= 0
+        !Number.isSafeInteger(usdUnitMinor) ||
+        usdUnitMinor <= 0
       ) {
         return reply({ error: "One or more items in your bag are unavailable." }, 409);
       }
 
-      const audUnitMinor = applyPromoToMinor(baseUnitMinor, appliedPromo);
-      if (!Number.isSafeInteger(audUnitMinor) || audUnitMinor <= 0 || audUnitMinor > 99999999) {
+      const audUnitMinor = Math.round(usdUnitMinor * rate);
+
+      if (!Number.isSafeInteger(audUnitMinor) || audUnitMinor <= 0 ||
+          audUnitMinor > 99999999 || usdUnitMinor > 2147483647) {
         return reply({ error: "Invalid checkout amount." }, 400);
       }
-      baseSubtotalMinor += baseUnitMinor * quantity;
+      usdSubtotalMinor += usdUnitMinor * quantity;
       audSubtotalMinor += audUnitMinor * quantity;
 
       quotedItems.push({
@@ -131,15 +154,15 @@ export async function createLivePilot(request: NextRequest) {
         name: product.name,
         image: typeof product.image_url === "string" ? product.image_url : "",
         quantity,
-        unitMinor: baseUnitMinor,
+        unitMinor: usdUnitMinor,
         audUnitMinor,
       });
     }
-    const discountMinor = Math.max(0, baseSubtotalMinor - audSubtotalMinor);
-    const audShippingMinor = audSubtotalMinor >= 10000 ? 0 : 599;
+    const usdDeliveryMinor = usdSubtotalMinor >= 10000 ? 0 : 599;
+    const audShippingMinor = usdDeliveryMinor === 0 ? 0 : Math.round(usdDeliveryMinor * rate);
 
     const audTotalMinor = audSubtotalMinor + audShippingMinor;
-    if (!Number.isSafeInteger(baseSubtotalMinor) || baseSubtotalMinor > 2147483647 || !Number.isSafeInteger(audTotalMinor) || audTotalMinor < 50 || audTotalMinor > 99999999) {
+    if (!Number.isSafeInteger(usdSubtotalMinor) || usdSubtotalMinor > 2147483647 || !Number.isSafeInteger(audTotalMinor) || audTotalMinor < 50 || audTotalMinor > 99999999) {
       return reply({ error: "Invalid checkout amount." }, 400);
     }
 
@@ -182,7 +205,7 @@ export async function createLivePilot(request: NextRequest) {
           ? quotedItems[0].name
           : `${quotedItems[0].name} (+${quotedItems.length - 1} more)`,
       quantity: totalUnits,
-      usd_unit_minor: baseSubtotalMinor,
+      usd_unit_minor: usdSubtotalMinor,
       aud_unit_minor: audSubtotalMinor,
       aud_shipping_minor: audShippingMinor,
       customer_details: {
@@ -212,12 +235,14 @@ export async function createLivePilot(request: NextRequest) {
       { idempotencyKey: "customer-" + orderId }
     );
 
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://ozzybuys.com").replace(/\/$/, "");
+    const returnUrl = `${siteUrl}/checkout?session_id={CHECKOUT_SESSION_ID}`;
+
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
-        ui_mode: "embedded",
-        redirect_on_completion: "never",
-        payment_method_types: ["card"],
+        ui_mode: "custom",
+        return_url: returnUrl,
         adaptive_pricing: { enabled: false },
         customer: customer.id,
         automatic_tax: { enabled: false },
@@ -231,14 +256,8 @@ export async function createLivePilot(request: NextRequest) {
           customer_email: shipping.email.trim().toLowerCase(),
           customer_phone: shipping.phone.trim(),
           shipping_address: `${address.line1}${address.line2 ? ", " + address.line2 : ""}, ${address.city}, ${address.state} ${address.postal_code}, ${address.country}`,
-          pricing_currency: "aud",
-          ...(appliedPromo
-            ? {
-                promo_code: appliedPromo.code,
-                promo_percent_off: String(appliedPromo.percentOff),
-                discount_minor: String(discountMinor),
-              }
-            : {}),
+          fx_rate: String(rate),
+          fx_date: date,
         },
         expires_at: Math.floor(Date.now() / 1000) + 3600,
       },
@@ -261,24 +280,30 @@ export async function createLivePilot(request: NextRequest) {
       throw new Error("Cart changed or stock unavailable");
     }
 
-    return reply({
+    const response = reply({
       mode: "live",
       orderNumber,
       clientSecret: session.client_secret,
       publishableKey: pk,
       sessionId: session.id,
-      token,
+      usdMinor: usdSubtotalMinor + usdDeliveryMinor,
       audMinor: audTotalMinor,
-      baseSubtotalMinor,
-      subtotalMinor: audSubtotalMinor,
-      discountMinor,
-      promoCode: appliedPromo?.code ?? null,
-      promoPercentOff: appliedPromo?.percentOff ?? 0,
-      deliveryMinor: audShippingMinor,
+      subtotalMinor: usdSubtotalMinor,
+      deliveryMinor: usdDeliveryMinor,
       taxMinor: 0,
       audShippingMinor,
+      rate,
+      date,
       items: quotedItems,
     });
+    response.cookies.set("ozzy_checkout_token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 3600,
+    });
+    return response;
   } catch (error) {
     if (orderId && createdSessionId) {
       try {
@@ -318,7 +343,11 @@ export async function livePilotStatus(request: NextRequest) {
   const admin = getSupabaseAdmin();
   if (!liveStripe() || !admin) return reply({ error: "Unavailable" }, 503);
   try {
-    const { sessionId, token } = await request.json();
+    const body = await request.json();
+    const sessionId = body?.sessionId;
+    const token =
+      (typeof body?.token === "string" && body.token) ||
+      request.cookies.get("ozzy_checkout_token")?.value;
     if (
       typeof sessionId !== "string" ||
       !LIVE_SESSION.test(sessionId) ||
@@ -453,7 +482,11 @@ export async function livePilotCancel(request: NextRequest) {
   const admin = getSupabaseAdmin();
   if (!stripe || !admin) return reply({ error: "Unavailable" }, 503);
   try {
-    const { sessionId, token } = await request.json();
+    const body = await request.json();
+    const sessionId = body?.sessionId;
+    const token =
+      (typeof body?.token === "string" && body.token) ||
+      request.cookies.get("ozzy_checkout_token")?.value;
     if (typeof sessionId !== "string" || !LIVE_SESSION.test(sessionId) ||
         typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) {
       return reply({ error: "Invalid request" }, 400);
