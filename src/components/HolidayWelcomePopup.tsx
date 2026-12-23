@@ -2,13 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Copy, Gift, Sparkles, X, Zap } from "lucide-react";
+import { ArrowRight, Gift, Sparkles, X, Zap } from "lucide-react";
 
 const STORAGE_KEY = "ozzy_buys_holiday_popup_seen_v3";
 
 export function HolidayWelcomePopup() {
   const [open, setOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     try {
@@ -42,16 +41,6 @@ export function HolidayWelcomePopup() {
     }
   };
 
-  const handleCopyCode = () => {
-    try {
-      navigator.clipboard?.writeText("GIFT30");
-    } catch {
-      // Ignore clipboard errors
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
-
   if (!open) return null;
 
   return (
@@ -82,7 +71,7 @@ export function HolidayWelcomePopup() {
 
           <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-amber-300/40 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200">
             <Sparkles className="h-3 w-3 text-amber-300" />
-            Christmas &amp; New Year Offer
+            Christmas &amp; New Year Sale
           </div>
 
           <h2
@@ -92,24 +81,6 @@ export function HolidayWelcomePopup() {
             Use Code <span className="text-amber-300">GIFT30</span> for a Flat
             30% Off at Checkout
           </h2>
-
-          <div className="mt-3 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopyCode}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-amber-300/70 bg-white/10 px-3 py-1.5 text-xs font-bold tracking-wider text-amber-200 hover:bg-white/20 transition-colors"
-            >
-              <span>GIFT30</span>
-              {copied ? (
-                <Check className="h-3.5 w-3.5 text-emerald-300" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 text-amber-300" />
-              )}
-              <span className="font-medium tracking-normal text-[11px] text-white/90">
-                {copied ? "Copied!" : "Tap to copy"}
-              </span>
-            </button>
-          </div>
         </div>
 
         {/* Compact Body */}
@@ -142,9 +113,8 @@ export function HolidayWelcomePopup() {
                 Huge Christmas &amp; New Year Discounts
               </p>
               <p className="mt-0.5 text-[11px] sm:text-xs text-slate-600">
-                Apply <strong className="text-ozzy-deal">GIFT30</strong> at
-                checkout for an extra <strong>flat 30% off</strong> 3,100+
-                items.
+                Save up to <strong>50% off</strong> across 3,100+ gifts, tech
+                &amp; home favourites.
               </p>
             </div>
           </div>
